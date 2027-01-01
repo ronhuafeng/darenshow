@@ -16,7 +16,7 @@
 }
 .sheet.compact {
   width: min(470px, calc(100% - 24px));
-  height: auto;
+  height: fit-content;
   max-height: 92dvh;
   margin: auto;
   border-radius: var(--radius-control);

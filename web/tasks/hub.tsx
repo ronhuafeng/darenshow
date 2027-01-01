@@ -17,6 +17,7 @@ import {
   go,
   openSheet,
   projectOf,
+  serverMode,
   type State,
   update,
   useStudio,
@@ -204,7 +205,11 @@ export function Hub() {
         {!shown.length && <Empty>这个状态下没有任务。</Empty>}
       </section>
       <small className="fineprint">
-        寻人和语义分析使用示例数据。任务在当前项目打开时推进，不会外发消息或产生费用。
+        寻人和语义分析使用示例数据。
+        {serverMode
+          ? '任务由后台推进，关掉页面也会继续，'
+          : '任务在当前项目打开时推进，'}
+        不会外发消息或产生费用。
       </small>
     </>
   );

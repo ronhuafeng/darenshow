@@ -335,6 +335,32 @@ export function createProject(
   };
 }
 
+/** 按简报建项目。任务都要先由人确认，没选模板时留一条待定义的任务。 */
+export function newProject(
+  d: ProjectConfig & { budget: number },
+  templates: readonly number[],
+  who = 'Feng',
+): Project {
+  const p = createProject(
+    d.title,
+    templates.length ? templates : [0],
+    d.budget,
+  );
+  Object.assign(p, d);
+  for (const t of p.tasks) t.checks = [false, false, false];
+  if (!templates.length)
+    Object.assign(p.tasks[0] ?? {}, {
+      title: '待定义的素材任务',
+      place: p.city,
+      must: p.brief,
+      no: '请按本次需求定义反例。',
+      verify: '核对体验项目、时间及拍摄许可。',
+      provisional: true,
+    });
+  record(p, '新建项目，需确认任务与能力编码。', who);
+  return p;
+}
+
 /** 初始示例的寻人记录。 */
 function seedJobs(p: Project): void {
   const s = p.studio;

@@ -10,15 +10,15 @@ import {
   totalFee,
 } from '../../src/domain/eligibility.ts';
 import { cutsOf } from '../../src/domain/film.ts';
-import { ASSISTANT, money } from '../../src/domain/format.ts';
+import { money } from '../../src/domain/format.ts';
 import { jobMessage, jobsIn, usedCost } from '../../src/domain/jobs.ts';
-import { planLineup, seatLineup } from '../../src/domain/lineup.ts';
+import { planLineup } from '../../src/domain/lineup.ts';
 import { editable } from '../../src/domain/project.ts';
 import { huntSimilar, openJob } from './jobs.ts';
 import { openDraftForm } from './projects.ts';
 import {
   type Chat,
-  commit,
+  act,
   currentTask,
   getState,
   go,
@@ -149,15 +149,11 @@ export function applyPlan(auto = false): void {
     ' 条任务，主推合计 ' +
     money(plan.cost) +
     '。';
-  commit(
-    message,
-    (d) => {
-      seatLineup(d, plan);
-      d.budget = plan.cap;
-    },
-    { who: ASSISTANT },
+  act(
+    'apply_lineup',
+    { ids: plan.ids, alts: plan.alts, budget: plan.cap },
+    { after: () => reply(message, '撤销变更', undo) },
   );
-  reply(message, '撤销变更', undo);
 }
 export function dropPlan(): void {
   update({ pending: null });
@@ -285,14 +281,7 @@ export function command(input: string): void {
     const lock = !plain.includes('解锁');
     if (t.lead === null && lock) return reply('请先选定主推，再锁定这条任务。');
     if (t.locked !== lock)
-      commit(
-        (lock ? '锁定' : '解锁') + t.title,
-        (d) => {
-          const task = d.tasks[at];
-          if (task) task.locked = lock;
-        },
-        { who: ASSISTANT },
-      );
+      act('lock_task', { uid: Number(t.uid), locked: lock });
     return reply(
       '「' +
         t.title +

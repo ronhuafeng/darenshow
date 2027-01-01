@@ -26,7 +26,7 @@ import {
   openJob,
   probeTargets,
   searchExamples,
-  startJob,
+  startHunt,
   targetFor,
   targetTask,
 } from '../state/jobs.ts';
@@ -137,8 +137,7 @@ export function Hunt() {
             id="hunt"
             className="paperBox searchForm"
             onSubmit={() => {
-              const job = draftJob(d);
-              if (job) startJob(job);
+              if (draftJob(d)) startHunt(d);
             }}
           >
             <div className="apart">
@@ -237,7 +236,12 @@ export function Hunt() {
                   if (!form.current?.querySelector('form')?.reportValidity())
                     return;
                   const job = draftJob(d);
-                  if (job) openSheet({ kind: 'huntPlan', job });
+                  if (job)
+                    openSheet({
+                      kind: 'huntPlan',
+                      job,
+                      run: () => startHunt(d),
+                    });
                 }}
               >
                 检查搜索计划
@@ -303,7 +307,7 @@ export function Hunt() {
   );
 }
 
-export function HuntPlanSheet({ job }: { job: Job }) {
+export function HuntPlanSheet({ job, run }: { job: Job; run: () => void }) {
   const p = project();
   const cost = sourceCost(job);
   return (
@@ -313,7 +317,7 @@ export function HuntPlanSheet({ job }: { job: Job }) {
       foot={
         <>
           <CloseButton>返回修改</CloseButton>
-          <Button kind="primary" onClick={() => startJob(job)}>
+          <Button kind="primary" onClick={run}>
             确认启动
           </Button>
         </>

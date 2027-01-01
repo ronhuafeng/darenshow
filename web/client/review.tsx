@@ -12,7 +12,7 @@ import { Area, Form, Pick } from '../shared/form.tsx';
 import { Sheet } from '../shared/sheet.tsx';
 import { resolveComment, saveFeedback } from '../state/collab.ts';
 import { openVerify } from '../state/roster.ts';
-import { go, openSheet, project } from '../state/studio.ts';
+import { go, openSheet, project, serverMode } from '../state/studio.ts';
 
 const verdicts = ['认可', '换人', '调整拍法'];
 
@@ -228,13 +228,11 @@ export function RolesSheet() {
   ];
   return (
     <Sheet
-      title="切换视角"
+      title={serverMode ? '预览视角' : '切换视角'}
       size="compact"
       foot={<CloseButton>关闭</CloseButton>}
     >
-      <small>
-        三种本机预览共用同一个示例项目。不会创建外部账号或发送链接。
-      </small>
+      <small>三种预览共用当前项目。不会创建外部账号或发送链接。</small>
       {roles.map(([name, note, run]) => (
         <button key={name} type="button" className="choice" onClick={run}>
           <b>{name}</b>

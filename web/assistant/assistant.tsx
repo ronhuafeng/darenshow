@@ -39,6 +39,7 @@ import {
 } from '../state/intake.ts';
 import { openJob } from '../state/jobs.ts';
 import { openDraftForm } from '../state/projects.ts';
+import { askAgent, decideProposal, stopAgent } from '../state/remote.ts';
 import { openNextReview, poolSize } from '../state/roster.ts';
 import {
   currentTask,
@@ -48,6 +49,7 @@ import {
   type PendingPlan,
   project,
   projectOf,
+  type RemoteAgent,
   type State,
   taskIn,
   update,
@@ -203,6 +205,8 @@ function adviceFor(s: State, p: Project): Advice | null {
       };
 }
 
+/** 只是打开页面的快捷项，不用问模型。 */
+const onlyOpens = ['任务中心', '主动寻人', '预览客户提案', '寻找同类达人'];
 function quickCommands(s: State, p: Project): string[] {
   if (s.page === 'connect') return ['查看补证缺口', '任务中心'];
   if (s.page === 'hub') return ['查看待决策', '主动寻人', '取数费用'];
@@ -265,6 +269,51 @@ const PlanPreview = ({ plan }: { plan: PendingPlan }) => (
   </div>
 );
 
+/** 服务端助手的对话：已说的、正在说的，以及等用户确认的改动。 */
+function RemoteTalk({ agent }: { agent: RemoteAgent }) {
+  const { messages, running, doing, partial, proposals } = agent;
+  return (
+    <>
+      {messages.map((m) => (
+        <div key={m.id} className={m.role === 'user' ? 'mine' : 'reply'}>
+          {m.text}
+        </div>
+      ))}
+      {running && partial && <div className="reply">{partial}</div>}
+      {running && (
+        <div className="row">
+          <small role="status">{doing}</small>
+          <Button kind="text" onClick={stopAgent}>
+            停下
+          </Button>
+        </div>
+      )}
+      {proposals.map((x) => (
+        <section key={x.id} className="block" aria-label={'待确认：' + x.title}>
+          <p>
+            <b>{x.title}，等你确认</b>
+          </p>
+          <ul>
+            {x.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <div className="actions">
+            <Button
+              kind="primary"
+              disabled={running}
+              onClick={() => decideProposal(x.id, true)}
+            >
+              应用
+            </Button>
+            <Button onClick={() => decideProposal(x.id, false)}>放弃</Button>
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
 /** 平时是页面底部的一行，打开后在上方展开对话。 */
 export function Assistant() {
   const s = useStudio();
@@ -273,10 +322,18 @@ export function Assistant() {
   const [text, setText] = useState('');
   const talk = useRef<HTMLDivElement>(null);
   const advice = adviceFor(s, p);
+  const agent = s.remote?.agent;
+  // 配好模型时交给助手，否则由本页按关键词处理。
+  const ask = (x: string) => {
+    if (!agent?.model || onlyOpens.includes(x)) return command(x);
+    openAgent();
+    askAgent(x);
+  };
   useEffect(() => {
     const el = talk.current;
-    if (el && (chat.length || pending)) el.scrollTop = el.scrollHeight;
-  }, [agentOpen, chat, pending]);
+    if (el && (chat.length || pending || agent?.messages.length))
+      el.scrollTop = el.scrollHeight;
+  }, [agentOpen, chat, pending, agent]);
   return (
     <aside
       className={agentOpen ? 'assistant open' : 'assistant'}
@@ -311,13 +368,22 @@ export function Assistant() {
                 key={x}
                 type="button"
                 className="tag"
-                onClick={() => command(x)}
+                disabled={agent?.running}
+                onClick={() => ask(x)}
               >
                 {x}
               </button>
             ))}
           </div>
+          {agent && (
+            <small>
+              {agent.model
+                ? `由 ${agent.model} 回答，项目资料会发给这个模型服务`
+                : '还没有配置模型，按关键词回答'}
+            </small>
+          )}
           <div className="pile" aria-live="polite">
+            {agent && <RemoteTalk agent={agent} />}
             {chat.map((x, i) => (
               <div key={i} className={x.human ? 'mine' : 'reply'}>
                 {x.text}
@@ -335,9 +401,9 @@ export function Assistant() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!text.trim()) return;
+          if (!text.trim() || agent?.running) return;
           setText('');
-          command(text);
+          ask(text);
         }}
       >
         <label htmlFor="say">助手</label>
@@ -354,7 +420,9 @@ export function Assistant() {
             展开
           </Button>
         )}
-        <button type="submit">发送</button>
+        <button type="submit" disabled={agent?.running}>
+          发送
+        </button>
       </form>
     </aside>
   );
