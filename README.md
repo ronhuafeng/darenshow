@@ -4,37 +4,46 @@
 
 ## 本地运行
 
-在仓库根目录执行以下命令。原型使用原生 HTML、CSS 和 JavaScript，无需安装前端依赖。
+需要 Node.js 26 或更高版本。在仓库根目录执行以下命令。
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+npm install
+npm run dev
 ```
 
-用浏览器打开 [任务中心](http://127.0.0.1:8000/#tasks)。始终从 `dist/` 提供静态文件。
+用浏览器打开 [任务中心](http://127.0.0.1:5173/#tasks)。`npm run build` 把可发布的静态文件生成到 `dist/`，用 `npm run preview` 查看。
+
+技术栈为 TypeScript、React 19 和 Vite。代码结构和开发约定见 [AGENTS.md](AGENTS.md)。
 
 | 入口 | 推荐体验 |
 | --- | --- |
-| [智能体任务中心](http://127.0.0.1:8000/#tasks) | 查看任务进度、授权边界、待审事项与补位 |
-| [主动寻人](http://127.0.0.1:8000/#discover) | 选择必拍动作，比较跨领域候选与证据缺口 |
-| [视频理解](http://127.0.0.1:8000/#video) | 复看样片，尝试本地视频抽帧和字幕匹配 |
-| [抖音接入](http://127.0.0.1:8000/#douyin) | 下载导入模板，用模拟名单检查身份、来源和指标口径 |
+| [智能体任务中心](http://127.0.0.1:5173/#tasks) | 查看任务进度、授权边界、待审事项与补位 |
+| [主动寻人](http://127.0.0.1:5173/#discover) | 选择必拍动作，比较跨领域候选与证据缺口 |
+| [视频理解](http://127.0.0.1:5173/#video) | 复看样片，尝试本地视频抽帧和字幕匹配 |
+| [抖音接入](http://127.0.0.1:5173/#douyin) | 下载导入模板，用模拟名单检查身份、来源和指标口径 |
 
 ## 当前边界
 
 - 达人、报价、任务、作品语义及合作结果均为演示数据。寻人使用内置候选。尚未接入抖音、星图、飞书、模型服务或真实消息发送。
 - 本地看片、抽帧和字幕工具可在浏览器内使用。样片的能力说明为预设内容。后台任务仅在页面运行期间模拟推进。
 - 项目状态保存在浏览器本地。抖音候选与核验详情只在当前页内存。非教学授权的非个人编号、用途、期限与撤权标记保存在同源浏览器存储。请使用脱敏测试材料，勿输入平台密钥或上传真实客户名单。
-- `dist/knowledge.js` 存放标签、案例和选题示例。图标许可见 [Lucide 许可](dist/lucide-license.txt)。
+- `src/domain/knowledge.json` 存放标签、案例和选题示例，`src/domain/creators.json` 存放虚构达人。
 
-## 回归测试
-
-使用 Node.js 26 或更高版本，在仓库根目录运行以下命令。CI 运行同一条命令，开发约定见 [AGENTS.md](AGENTS.md)。
+## 检查与测试
 
 ```sh
-node --test tests/*.cjs
+npm run check
 ```
 
-测试使用模拟 DOM 执行业务逻辑，覆盖寻人、任务调度、视频线索、客户提报、数据隔离、CSV 校验与导出。浏览器内的视频解码和平台联调需单独验证。
+依次运行类型检查、lint、分层检查、格式检查，以及领域规则、页面操作和离线脚本的测试。
+
+```sh
+npx playwright install chromium
+npm run build
+npm run test:browser
+```
+
+在桌面和手机尺寸的 Chromium 里打开每个页面，走通主要流程。本地视频解码和平台联调仍需单独验证。CI 在每个 PR 上运行以上全部检查。
 
 ## 抖音达人治理与撤权
 
@@ -43,8 +52,8 @@ node --test tests/*.cjs
 治理程序接受本地 JSON 数组。仅在获准环境使用。输入、输出和带数据的离线页面都应存放在仓库外。第二条命令生成可筛选的离线工作台。行数参数和快照日期按实际批次填写。
 
 ```sh
-node scripts/govern.cjs 501 < ../source.json > ../review.json
-node scripts/review.cjs 2027-01-01 < ../review.json > ../review.html
+node scripts/govern.ts 501 < ../source.json > ../review.json
+node scripts/review.ts 2027-01-01 < ../review.json > ../review.html
 ```
 
 进入「抖音接入 → 核验资料」，分别核实编号、状态、有效期、内部评估和导出许可。使用「撤销这份授权」或「按编号撤权」让所有引用该编号的任务版本失效。仅清空本题不会撤权。原型不能替代服务端权限控制。
@@ -55,6 +64,6 @@ node scripts/review.cjs 2027-01-01 < ../review.json > ../review.html
 
 ## 优先复询
 
-[91 条记录的核查口径、实测汇总及重跑方法](docs/followup-91.md) · [离线处理脚本](scripts/enrich.cjs)
+[91 条记录的核查口径、实测汇总及重跑方法](docs/followup-91.md) · [离线处理脚本](scripts/enrich.ts)
 
 按已冻结的内部编号解析档案历史、复算粉丝层级、比较价格口径并生成复询问题。候选题材须人工复核。私有输入、名单与生成的核查页不得提交。

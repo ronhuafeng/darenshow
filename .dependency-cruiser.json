@@ -1,0 +1,52 @@
+{
+  "forbidden": [
+    {
+      "name": "no-cycles",
+      "comment": "导入不成环。",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true }
+    },
+    {
+      "name": "domain-stands-alone",
+      "comment": "业务规则不依赖界面、脚本或第三方包。",
+      "severity": "error",
+      "from": { "path": "^src/domain/" },
+      "to": { "pathNot": "^src/domain/" }
+    },
+    {
+      "name": "state-stays-down",
+      "comment": "状态层不依赖页面。",
+      "severity": "error",
+      "from": { "path": "^web/state/" },
+      "to": { "path": "^web/", "pathNot": "^web/(state|art)/" }
+    },
+    {
+      "name": "shared-stays-down",
+      "comment": "共享元素不依赖具体页面。",
+      "severity": "error",
+      "from": { "path": "^web/shared/" },
+      "to": { "path": "^web/", "pathNot": "^web/(shared|state)/" }
+    },
+    {
+      "name": "nothing-uses-the-shell",
+      "severity": "error",
+      "from": { "path": "^web/", "pathNot": "^web/(shell/|main)" },
+      "to": { "path": "^web/shell/" }
+    },
+    {
+      "name": "unresolvable",
+      "severity": "error",
+      "from": {},
+      "to": { "couldNotResolve": true }
+    }
+  ],
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "tsPreCompilationDeps": true,
+    "tsConfig": { "fileName": "tsconfig.json" },
+    "enhancedResolveOptions": {
+      "extensions": [".ts", ".tsx", ".js", ".json"]
+    }
+  }
+}
