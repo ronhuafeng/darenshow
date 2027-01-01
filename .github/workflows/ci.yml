@@ -28,6 +28,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
       - run: npm run lint
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+      - run: npm run design:check
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
       - run: npm run architecture
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
       - run: npm run format:check

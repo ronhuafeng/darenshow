@@ -1,0 +1,54 @@
+.dyhead h2 {
+  font: var(--text-title);
+}
+.dycounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-8);
+}
+.dycounts button {
+  display: block;
+  padding: var(--space-12) var(--space-16);
+  text-align: left;
+}
+.dycounts strong {
+  display: block;
+  font: var(--text-score);
+}
+.dycounts .isactive {
+  border-color: var(--indigo);
+  background: var(--indigo-tint);
+  color: var(--indigo);
+}
+.dyprivacy {
+  font: var(--text-small);
+  color: var(--ink-muted);
+}
+.dyslot {
+  gap: var(--space-4);
+}
+.page-connect .pile {
+  gap: 0;
+}
+.dychoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 var(--space-36);
+}
+.dysource {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  font-weight: 400;
+  justify-content: start;
+  justify-items: start;
+  align-content: start;
+  text-align: left;
+}
+.dygrades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-12);
+}
+.dypre {
+  max-height: 43vh;
+}

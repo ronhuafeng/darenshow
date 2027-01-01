@@ -1,4 +1,3 @@
-import { Check, ListPlus, X } from 'lucide-react';
 import { term } from '../../src/domain/catalog.ts';
 import { nameOf, workOf } from '../../src/domain/creators.ts';
 import { cutsOf, timecode } from '../../src/domain/film.ts';
@@ -25,15 +24,13 @@ export function ClipSheet() {
       size="compact"
       foot={
         <>
-          <Button icon={X} kind="danger" onClick={() => reviewClip('no')}>
+          <Button kind="danger" onClick={() => reviewClip('no')}>
             否决片段
           </Button>
           {!job?.probe && (
-            <Button icon={ListPlus} onClick={() => reviewClip('need')}>
-              要求补证
-            </Button>
+            <Button onClick={() => reviewClip('need')}>要求补证</Button>
           )}
-          <Button icon={Check} kind="primary" onClick={() => reviewClip('yes')}>
+          <Button kind="primary" onClick={() => reviewClip('yes')}>
             认可片段
           </Button>
         </>

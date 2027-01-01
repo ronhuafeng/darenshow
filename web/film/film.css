@@ -1,0 +1,152 @@
+.decision,
+.filmGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-24) 32px;
+  align-items: start;
+}
+.evidence {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+.stage {
+  position: relative;
+}
+.stage .stillTile,
+.stage .shot {
+  aspect-ratio: 3 / 2;
+}
+.play {
+  position: absolute;
+  left: var(--space-16);
+  bottom: var(--space-16);
+  width: var(--size-decide);
+  height: var(--size-decide);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+.spoken {
+  position: absolute;
+  left: 84px;
+  bottom: 22px;
+  max-width: calc(100% - 100px);
+  padding: 6px var(--space-12);
+  border-radius: var(--radius-picture);
+  background: var(--scrim);
+  color: var(--on-scrim);
+}
+.cuts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.cuts button {
+  display: block;
+  min-height: 0;
+  padding: 0 0 var(--space-8);
+  border: 0;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  background: none;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  text-align: left;
+}
+.cuts button > span + span {
+  display: block;
+  margin-top: var(--space-8);
+}
+.cuts .clue {
+  border-bottom: 4px dashed var(--indigo);
+}
+.cuts [aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cuts [aria-pressed='true'] .stillTile {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.filmTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+.verdict {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-16) var(--space-36);
+}
+.filmDesk {
+  display: grid;
+  gap: var(--space-12);
+}
+.filmDesk video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-picture);
+  background: var(--ink);
+}
+.movieTools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.localStrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--space-8);
+  max-height: 280px;
+  overflow: auto;
+}
+.localStrip button {
+  display: block;
+  padding: 0;
+  border: 0;
+  font: var(--text-caption);
+  text-align: left;
+}
+.localStrip img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-picture);
+}
+.transcripts {
+  display: grid;
+  max-height: 280px;
+  overflow: auto;
+}
+.transcripts button {
+  justify-content: flex-start;
+  padding: var(--space-8) 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .decision,
+  .filmGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .stage {
+    margin: 0 -18px;
+  }
+  .stage .stillTile,
+  .stage .shot {
+    border-radius: 0;
+  }
+  .spoken {
+    font: var(--text-small);
+  }
+  .cuts {
+    gap: 6px;
+  }
+  .cuts .wide {
+    display: none;
+  }
+}

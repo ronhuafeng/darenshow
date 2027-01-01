@@ -21,6 +21,7 @@
 | `web/shared/` | 各页面共用的元素、表单和弹窗 |
 | `web/tasks`、`film`、`lineup`、`projects`、`people`、`client`、`knowledge`、`intake`、`assistant` | 各部分的页面和弹窗，不直接修改项目 |
 | `web/shell/` | 外壳、导航、地址，以及弹窗的总入口 |
+| `tokens/` | 颜色、字体、间距、圆角和尺寸的唯一来源，生成 `web/shared/tokens.css` |
 | `web/art/` | 图片源文件，由代码引用。`dist/` 是构建产物，不提交 |
 | `scripts/` | 离线治理与核查工具，不联网、不回写源表 |
 | `tests/` | 规则与操作测试；`tests/browser/` 是真实浏览器流程 |
@@ -30,6 +31,7 @@
 | 改动涉及 | 先读 |
 | --- | --- |
 | 授权、导入、导出、撤权 | [治理与授权](docs/governance.md) |
+| 任何看得见的东西 | [设计规则](docs/design.md)。改值只改 `tokens/tokens.json`，再运行 `npm run design:build` |
 | 优先复询、历史档案处理 | [91 条复核](docs/followup-91.md) |
 | 真实平台、服务端、生产化 | [项目 Issues](https://github.com/ronhuafeng/darenshow/issues) 和[实施方案](docs/implementation-plan.pdf) |
 

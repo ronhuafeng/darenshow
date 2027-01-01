@@ -3,3 +3,4 @@ package-lock.json
 scripts/*.template.html
 docs/
 *.md
+web/shared/tokens.css

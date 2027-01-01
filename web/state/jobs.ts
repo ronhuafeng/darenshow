@@ -115,7 +115,6 @@ export function startJob(j: Job): void {
         page: 'hub',
         jobFilter: 'all',
         hunt: { job: null, draft: '' },
-        menuOpen: false,
         agentOpen: false,
         filters: noFilters,
         pair: [],

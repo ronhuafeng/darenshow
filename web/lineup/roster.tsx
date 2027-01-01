@@ -1,19 +1,3 @@
-import {
-  ArrowLeftRight,
-  Bookmark,
-  ChartNoAxesCombined,
-  Check,
-  ClipboardCheck,
-  Columns2,
-  Download,
-  ListChecks,
-  LockKeyhole,
-  LockOpen,
-  Presentation,
-  Printer,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
 import { term } from '../../src/domain/catalog.ts';
 import { creator, nameOf } from '../../src/domain/creators.ts';
 import { feeOf, rosterIssues, totalFee } from '../../src/domain/eligibility.ts';
@@ -31,7 +15,6 @@ import {
   Button,
   CloseButton,
   Heading,
-  IconButton,
   Person,
   Submit,
   Track,
@@ -68,7 +51,6 @@ function Issues({ p }: { p: Project }) {
     </div>
   ) : (
     <div className="notice">
-      <ShieldCheck size={18} aria-hidden />{' '}
       主推覆盖所有任务，备选比例和总费用通过检查。模拟材料仅供内审演练。
     </div>
   );
@@ -108,11 +90,9 @@ function SeatRow({
       )}
       <div className="actions">
         {seat === 'lead' && id !== null && spare !== null && (
-          <IconButton
-            icon={ArrowLeftRight}
-            label="主备互换"
-            onClick={() => assign(spare, 'lead', index)}
-          />
+          <Button kind="text" onClick={() => assign(spare, 'lead', index)}>
+            主备互换
+          </Button>
         )}
         <Button kind="text" onClick={() => go('match', index)}>
           {id === null ? '选人' : '调整'}
@@ -134,24 +114,14 @@ export function Roster() {
         note={stageNames[p.stage] + ' · 备选不计入主推费用'}
       >
         <Button
-          icon={Columns2}
-          kind="tint"
           onClick={() =>
             openSheet({ kind: 'plans', strategy: 0, cap: 0, omit: null })
           }
         >
           组合推演
         </Button>
-        <Button icon={Download} onClick={exportRoster}>
-          内部清单
-        </Button>
-        <Button
-          icon={Presentation}
-          kind="primary"
-          onClick={() => openSheet({ kind: 'client' })}
-        >
-          客户评审
-        </Button>
+        <Button onClick={exportRoster}>内部清单</Button>
+        <Button onClick={() => openSheet({ kind: 'client' })}>客户评审</Button>
       </Heading>
       <div className="block">
         <div className="apart">
@@ -169,11 +139,7 @@ export function Roster() {
             共 {p.tasks.length} 条素材 · 主推 {filled('lead')} 人 · 备选{' '}
             {filled('alt')} 人
           </small>
-          <Button
-            icon={Sparkles}
-            kind="text"
-            onClick={() => suggest({ preview: true })}
-          >
+          <Button kind="text" onClick={() => suggest({ preview: true })}>
             优化组合
           </Button>
         </div>
@@ -181,7 +147,6 @@ export function Roster() {
       <div className="sectionHead">
         <h2>任务分工</h2>
         <Button
-          icon={Bookmark}
           kind="text"
           onClick={() => openSheet({ kind: 'freeform', type: 'snap', arg: -1 })}
         >
@@ -196,7 +161,6 @@ export function Roster() {
                 {t.title}　<Badge tone="gray">{t.kind}</Badge>
               </h3>
               <Button
-                icon={t.locked ? LockKeyhole : LockOpen}
                 kind="text"
                 aria-pressed={t.locked}
                 onClick={() => toggleLock(i)}
@@ -213,7 +177,6 @@ export function Roster() {
         <div className="actions right">
           {p.stage === 'draft' ? (
             <Button
-              icon={ClipboardCheck}
               kind="primary"
               onClick={() => openSheet({ kind: 'review' })}
             >
@@ -223,7 +186,6 @@ export function Roster() {
             <>
               <Button onClick={backToDraft}>退回调整</Button>
               <Button
-                icon={Check}
                 kind="primary"
                 onClick={() => openSheet({ kind: 'review' })}
               >
@@ -233,11 +195,7 @@ export function Roster() {
           ) : (
             <>
               <Button onClick={backToDraft}>重新编辑</Button>
-              <Button
-                icon={ChartNoAxesCombined}
-                kind="primary"
-                onClick={() => go('after')}
-              >
+              <Button kind="primary" onClick={() => go('after')}>
                 交付复盘
               </Button>
             </>
@@ -303,18 +261,13 @@ export function PlansSheet({
           <CloseButton />
           {best && editable(p) ? (
             <Button
-              icon={Check}
               kind="primary"
               onClick={() => applyStrategy(strategy, cap, omit)}
             >
               确认应用方案
             </Button>
           ) : (
-            <Button
-              icon={ListChecks}
-              kind="primary"
-              onClick={() => go('roster')}
-            >
+            <Button kind="primary" onClick={() => go('roster')}>
               查看名单
             </Button>
           )}
@@ -469,7 +422,7 @@ export function ProposalSheet() {
       foot={
         <>
           <CloseButton>返回</CloseButton>
-          <Button icon={Printer} kind="primary" onClick={() => window.print()}>
+          <Button kind="primary" onClick={() => window.print()}>
             打印 / 存为 PDF
           </Button>
         </>

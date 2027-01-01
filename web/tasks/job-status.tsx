@@ -1,23 +1,39 @@
-import { ArrowRight, Pause, Play } from 'lucide-react';
 import {
   findJob,
   jobLabels,
+  type JobStatus,
   statusOf,
+  taskIndexOf,
   unchecked,
 } from '../../src/domain/jobs.ts';
 import type { Job, Project } from '../../src/domain/project.ts';
-import { taskIndexOf } from '../../src/domain/jobs.ts';
-import { Button } from '../shared/elements.tsx';
+import { Button, Stitches } from '../shared/elements.tsx';
 import { openFilm } from '../state/film.ts';
 import { openJob, toggleJob } from '../state/jobs.ts';
 import { project } from '../state/studio.ts';
 
-export const JobChip = ({ p, job }: { p: Project; job: Job }) => (
-  <span className={'statePill ' + statusOf(p, job)}>
-    <i />
-    {jobLabels[statusOf(p, job)]}
-  </span>
-);
+const tones: Record<JobStatus, '' | 'muted' | 'decide'> = {
+  run: '',
+  done: '',
+  wait: 'decide',
+  hold: 'muted',
+  stop: 'muted',
+  old: 'muted',
+};
+/** 五针进度加状态。 */
+export function JobProgress({ p, job }: { p: Project; job: Job }) {
+  const status = statusOf(p, job);
+  return (
+    <Stitches
+      done={job.step + 1}
+      total={5}
+      tone={tones[status]}
+      moving={status === 'run'}
+    >
+      {jobLabels[status]}
+    </Stitches>
+  );
+}
 export function watchJob(jobId: number, id: number): void {
   const job = findJob(project(), jobId);
   if (job) openFilm(id, 0, taskIndexOf(project(), job), jobId);
@@ -26,11 +42,11 @@ export function watchJob(jobId: number, id: number): void {
 export function JobAction({
   p,
   job,
-  className = 'tint',
+  kind,
 }: {
   p: Project;
   job: Job;
-  className?: string;
+  kind?: 'primary';
 }) {
   const status = statusOf(p, job);
   const next = unchecked(job);
@@ -40,30 +56,18 @@ export function JobAction({
     (job.reason === 'review' || job.reason === 'extra')
   )
     return (
-      <Button
-        icon={Play}
-        className={className}
-        onClick={() => watchJob(job.id, next)}
-      >
+      <Button kind={kind} onClick={() => watchJob(job.id, next)}>
         复核视频
       </Button>
     );
   if (status === 'run' || status === 'hold')
     return (
-      <Button
-        icon={status === 'run' ? Pause : Play}
-        className={className}
-        onClick={() => toggleJob(job.id)}
-      >
+      <Button kind={kind} onClick={() => toggleJob(job.id)}>
         {status === 'run' ? '暂停' : '继续执行'}
       </Button>
     );
   return (
-    <Button
-      icon={ArrowRight}
-      className={className}
-      onClick={() => openJob(job.id)}
-    >
+    <Button kind={kind} onClick={() => openJob(job.id)}>
       {status === 'wait' ? '处理缺口' : '查看结果'}
     </Button>
   );

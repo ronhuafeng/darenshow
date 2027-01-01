@@ -1,5 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
-import { ScanSearch, Upload, X } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { term } from '../../src/domain/catalog.ts';
 import { creator, nameOf } from '../../src/domain/creators.ts';
@@ -7,49 +5,19 @@ import type { Verdict } from '../../src/domain/eligibility.ts';
 import { hasStoryboard } from '../../src/domain/film.ts';
 import { closeSheet, openSheet } from '../state/studio.ts';
 
-type ButtonKind =
-  'primary' | 'tint' | 'soft' | 'subtle' | 'text' | 'danger' | 'plain';
-
 export function Button({
-  icon: Icon,
   kind,
   className = '',
-  children,
   ...rest
 }: {
-  icon?: LucideIcon;
-  kind?: ButtonKind;
+  kind?: 'primary' | 'text' | 'danger';
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       className={[kind, className].filter(Boolean).join(' ')}
       {...rest}
-    >
-      {Icon && <Icon size={17} aria-hidden />}
-      {children}
-    </button>
-  );
-}
-export function IconButton({
-  icon: Icon,
-  label,
-  className = '',
-  ...rest
-}: {
-  icon: LucideIcon;
-  label: string;
-} & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      type="button"
-      className={'ib ' + className}
-      aria-label={label}
-      title={label}
-      {...rest}
-    >
-      <Icon size={18} aria-hidden />
-    </button>
+    />
   );
 }
 export const CloseButton = ({
@@ -86,7 +54,6 @@ export const Empty = ({
   action?: ReactNode;
 }) => (
   <div className="empty">
-    <ScanSearch size={28} aria-hidden />
     <p>{children}</p>
     {action}
   </div>
@@ -115,7 +82,7 @@ export function Tabs<T extends string | number>({
   items,
   value,
   onPick,
-  className = 'taskTabs',
+  className = 'tabs',
 }: {
   items: readonly (readonly [T, ReactNode])[];
   value: T;
@@ -128,7 +95,6 @@ export function Tabs<T extends string | number>({
         <button
           key={key}
           type="button"
-          className={key === value ? 'sel' : ''}
           aria-pressed={key === value}
           onClick={() => onPick(key)}
         >
@@ -138,6 +104,30 @@ export function Tabs<T extends string | number>({
     </div>
   );
 }
+
+/** 一针是一件事：满针是有了，空针是还缺。文字总在旁边。 */
+export const Stitches = ({
+  done,
+  total,
+  tone = '',
+  moving,
+  children,
+}: {
+  done: number;
+  total: number;
+  tone?: '' | 'muted' | 'decide';
+  moving?: boolean;
+  children: ReactNode;
+}) => (
+  <span className={'stitched ' + tone}>
+    <span className={moving ? 'stitch moving' : 'stitch'} aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <i key={i} className={i < done ? '' : 'gap'} />
+      ))}
+    </span>
+    {children}
+  </span>
+);
 
 export const Meter = ({ value, max = 1 }: { value: number; max?: number }) => (
   <span className="jMeter">
@@ -168,7 +158,7 @@ export const Facts = ({
 
 export function Face({ id, size = 42 }: { id: number; size?: number }) {
   const { face, name } = creator(id);
-  const style = { '--s': size + 'px' };
+  const style = { '--face': size + 'px' };
   return face === null ? (
     <span className={'face guest g' + id} style={style} aria-hidden>
       {name[0]}
@@ -184,16 +174,32 @@ export function Face({ id, size = 42 }: { id: number; size?: number }) {
     />
   );
 }
-export const Person = ({ id, size = 41 }: { id: number; size?: number }) => (
+export const Person = ({
+  id,
+  size = 44,
+  note = `${creator(id).city}，${creator(id).fans} 万粉丝`,
+}: {
+  id: number;
+  size?: number;
+  note?: string;
+}) => (
   <span className="person">
     <Face id={id} size={size} />
     <span>
       <b>{nameOf(id)}</b>
-      <small>
-        {creator(id).city} · {creator(id).fans}万粉丝
-      </small>
+      <small>{note}</small>
     </span>
   </span>
+);
+
+/** 判断一段作品的标准。 */
+export const Criteria = ({ task }: { task: { must: string; no: string } }) => (
+  <dl className="criteria">
+    <dt>需要看到</dt>
+    <dd>{task.must}</dd>
+    <dt>容易误判</dt>
+    <dd>{task.no}</dd>
+  </dl>
 );
 
 /** 模拟作品的一帧。 */
@@ -283,17 +289,14 @@ export const Codes = ({ codes }: { codes: readonly string[] }) => (
 
 export const FileButton = ({
   accept,
-  icon: Icon = Upload,
   onFile,
   children,
 }: {
   accept: string;
-  icon?: LucideIcon;
   onFile: (file: File) => void;
   children: ReactNode;
 }) => (
   <label className="upFile">
-    <Icon size={16} aria-hidden />
     {children}
     <input
       type="file"
@@ -306,4 +309,3 @@ export const FileButton = ({
     />
   </label>
 );
-export const CloseIcon = X;

@@ -1,0 +1,15 @@
+.clientCard {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-20);
+  align-items: center;
+}
+.clientCard > div {
+  display: grid;
+  gap: var(--space-8);
+}
+@media (max-width: 650px) {
+  .clientCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

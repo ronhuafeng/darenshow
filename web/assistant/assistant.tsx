@@ -1,26 +1,8 @@
-import {
-  Check,
-  ChevronRight,
-  CircleAlert,
-  FileText,
-  Hand,
-  History,
-  ListChecks,
-  PanelRightClose,
-  ScanSearch,
-  Send,
-  ShieldCheck,
-  SlidersHorizontal,
-  UserRound,
-  Zap,
-  Download,
-} from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { term } from '../../src/domain/catalog.ts';
 import { nameOf } from '../../src/domain/creators.ts';
 import {
   candidates,
-  evaluate,
   rosterIssues,
   totalFee,
 } from '../../src/domain/eligibility.ts';
@@ -34,22 +16,17 @@ import {
   type Project,
 } from '../../src/domain/project.ts';
 import {
-  Badge,
   Button,
   CloseButton,
   Codes,
-  Face,
-  IconButton,
   Person,
   Score,
-  Track,
 } from '../shared/elements.tsx';
 import { Sheet } from '../shared/sheet.tsx';
 import {
   applyPlan,
   command,
   dropPlan,
-  leadFee,
   showNeeds,
   suggest,
 } from '../state/assistant.ts';
@@ -65,9 +42,7 @@ import { openDraftForm } from '../state/projects.ts';
 import { openNextReview, poolSize } from '../state/roster.ts';
 import {
   currentTask,
-  getState,
   go,
-  isWide,
   openAgent,
   openSheet,
   type PendingPlan,
@@ -78,15 +53,6 @@ import {
   update,
   useStudio,
 } from '../state/studio.ts';
-
-export function toggleAgent(): void {
-  const { page, agentOpen, agentHidden } = getState();
-  if (isWide(page) || matchMedia('(max-width: 1150px)').matches) {
-    if (agentOpen) update({ agentOpen: false });
-    else openAgent();
-  } else update({ agentHidden: !agentHidden });
-}
-const openPermissions = () => openSheet({ kind: 'permissions' });
 
 interface Advice {
   title: string;
@@ -114,6 +80,38 @@ function adviceFor(s: State, p: Project): Advice | null {
           note: '描述镜头中想看到的动作，或拆解一件作品。',
           action: '主动寻人',
           run: () => go('hunt'),
+        };
+  }
+  if (s.page === 'connect') {
+    const { all, need, ready } = groupRows(poolIn(s));
+    const first = need[0];
+    const gaps = new Map<string, number>();
+    for (const { result } of need)
+      for (const x of result.missing) gaps.set(x, (gaps.get(x) ?? 0) + 1);
+    const most = [...gaps].sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (!all.length)
+      return {
+        title: '先看你能取得哪份名单',
+        note: '有 L3 及以上导出权益，可从星图达人广场筛选。没有时，用已有的历史记录或商务报名表。',
+        action: '下载导入模板',
+        run: downloadTemplate,
+      };
+    return first
+      ? {
+          title: '还有 ' + need.length + ' 人待核验',
+          note:
+            '缺得最多的是' +
+            most.map(([x, n]) => x + '（' + n + ' 人）').join('、') +
+            '。IP 驻地不代表客源地，预计播放不能替代近期均播。',
+          action: '核验下一位',
+          run: () => openSheet({ kind: 'intakeReview', index: first.index }),
+        }
+      : {
+          title: '已完成本题检查',
+          note:
+            ready.length + ' 人可交人工复核。获准导出的记录可生成内审清单。',
+          action: '导出核验清单',
+          run: exportPool,
         };
   }
   if (s.page === 'hunt')
@@ -206,6 +204,7 @@ function adviceFor(s: State, p: Project): Advice | null {
 }
 
 function quickCommands(s: State, p: Project): string[] {
+  if (s.page === 'connect') return ['查看补证缺口', '任务中心'];
   if (s.page === 'hub') return ['查看待决策', '主动寻人', '取数费用'];
   if (s.page === 'hunt') return ['帮我找能接住 NPC 改词的街访达人', '任务中心'];
   if (s.page === 'film')
@@ -223,347 +222,141 @@ function quickCommands(s: State, p: Project): string[] {
 }
 
 const PlanPreview = ({ plan }: { plan: PendingPlan }) => (
-  <div className="agentplan">
-    <h3>方案变更预览</h3>
-    <div className="apart">
-      主推费用{' '}
-      <b>
-        {money(plan.was)} → {money(plan.cost)}
-      </b>
+  <div className="pile">
+    <p>
+      可以做到。主推费用从 {money(plan.was)} 变为 {money(plan.cost)}
+      {plan.cap !== plan.oldCap &&
+        `，预算上限从 ${money(plan.oldCap)} 改为 ${money(plan.cap)}`}
+      。<b>名单还没改。</b>
+    </p>
+    <div className="tablebox">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">任务</th>
+            <th scope="col">现在</th>
+            <th scope="col">改为</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plan.changes.map((c) => (
+            <tr key={c.title}>
+              <td>{c.title}</td>
+              <td>
+                {c.from}
+                <small>备选 {c.fromAlt}</small>
+              </td>
+              <td>
+                {c.to === c.from ? '不变' : <b>{c.to}</b>}
+                <small>备选 {c.toAlt === c.fromAlt ? '不变' : c.toAlt}</small>
+                {c.score && <small>{c.score}</small>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
-    {plan.cap !== plan.oldCap && (
-      <p>
-        预算上限由 {money(plan.oldCap)} 调整到 {money(plan.cap)}
-      </p>
-    )}
-    {plan.changes.map((c) => (
-      <div key={c.title} className="change">
-        <b>{c.title}</b>
-        <p>
-          {c.from} → {c.to}
-        </p>
-        <small>
-          备选　{c.fromAlt} → {c.toAlt}
-        </small>
-        <small>{c.score}</small>
-      </div>
-    ))}
     <div className="actions">
-      <Button icon={Check} kind="primary" onClick={() => applyPlan()}>
+      <Button kind="primary" onClick={() => applyPlan()}>
         应用方案
       </Button>
-      <Button kind="subtle" onClick={dropPlan}>
-        放弃
-      </Button>
+      <Button onClick={dropPlan}>放弃</Button>
     </div>
   </div>
 );
 
-function Panel({
-  settings,
-  children,
-  foot,
-}: {
-  settings?: boolean;
-  children: ReactNode;
-  foot: ReactNode;
-}) {
-  const { chat, pending } = useStudio();
-  const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = scroll.current;
-    if (el && (chat.length || pending)) el.scrollTop = el.scrollHeight;
-  }, [chat, pending]);
-  return (
-    <aside className="agent" aria-label={ASSISTANT}>
-      <div className="aihead">
-        <span className="orb" />
-        <h2>{ASSISTANT}</h2>
-        <div className="spacer" />
-        {settings && (
-          <IconButton
-            icon={SlidersHorizontal}
-            label="授权设置"
-            onClick={openPermissions}
-          />
-        )}
-        <IconButton
-          icon={PanelRightClose}
-          label="收起助手"
-          onClick={toggleAgent}
-        />
-      </div>
-      <div className="aiscroll" ref={scroll}>
-        {children}
-      </div>
-      <div className="compose">{foot}</div>
-    </aside>
-  );
-}
-
-function TalkBox({ p }: { p: Project }) {
-  const [text, setText] = useState('');
-  const send = () => {
-    if (!text.trim()) return;
-    setText('');
-    command(text);
-  };
-  return (
-    <form
-      className="talkbox"
-      onSubmit={(e) => {
-        e.preventDefault();
-        send();
-      }}
-    >
-      <textarea
-        id="say"
-        aria-label={`给${ASSISTANT}指令`}
-        rows={2}
-        maxLength={400}
-        placeholder="输入要求，或让我调整名单…"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
-            return;
-          e.preventDefault();
-          send();
-        }}
-      />
-      <div className="apart">
-        <Button
-          icon={p.studio.level >= 3 ? Zap : Hand}
-          kind="text"
-          onClick={openPermissions}
-        >
-          {levelText(p)}
-        </Button>
-        <button type="submit" className="send" aria-label="提交指令">
-          <Send size={16} aria-hidden />
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function IntakeAssistant({ s }: { s: State }) {
-  const { all, need, ready, stop } = groupRows(poolIn(s));
-  const first = need[0];
-  const gaps = new Map<string, number>();
-  for (const { result } of need)
-    for (const x of result.missing) gaps.set(x, (gaps.get(x) ?? 0) + 1);
-  const guide = () => openSheet({ kind: 'intakeGuide' });
-  return (
-    <Panel
-      foot={
-        <Button icon={FileText} kind="soft" onClick={guide}>
-          查看平台接口与适用范围
-        </Button>
-      }
-    >
-      <div className="minirow">
-        <Badge tone="gray">本地检查</Badge>
-        <Button icon={ShieldCheck} kind="text" onClick={guide}>
-          数据边界
-        </Button>
-      </div>
-      <div className="aiintro">
-        <h3>
-          {!all.length
-            ? '先看你能取得哪份名单'
-            : first
-              ? '还有 ' + need.length + ' 人待核验'
-              : '已完成本题检查'}
-        </h3>
-        <p>
-          {all.length
-            ? `${ready.length} 人可交人工复核，${stop.length} 人已拦截。通过且单独获准导出的记录可生成内审清单，原型不会向客户发送。`
-            : '有 L3 及以上导出权益，可从星图达人广场筛选。不具备时，直接用已有的历史记录或商务报名表。'}
-        </p>
-        {!all.length ? (
-          <Button icon={Download} kind="tint" onClick={downloadTemplate}>
-            下载导入模板
-          </Button>
-        ) : first ? (
-          <Button
-            icon={ScanSearch}
-            kind="tint"
-            onClick={() =>
-              openSheet({ kind: 'intakeReview', index: first.index })
-            }
-          >
-            核验下一位
-          </Button>
-        ) : (
-          <Button icon={Download} kind="tint" onClick={exportPool}>
-            导出核验清单
-          </Button>
-        )}
-      </div>
-      <div className="aibudget">
-        <h3>{first ? '缺失项分布' : '采集顺序'}</h3>
-        {[...gaps]
-          .sort((a, b) => b[1] - a[1])
-          .map(([label, n]) => (
-            <div key={label} className="apart dyline">
-              <span>{label}</span>
-              <b>{n} 人</b>
-            </div>
-          ))}
-        {!first && (
-          <p>
-            先核对账号与用途，再看两件独立原作。仅为确有拍摄能力的候选补目标客源地、播放和当期报价。
-          </p>
-        )}
-      </div>
-      <div className="aiwarn">
-        <CircleAlert size={16} aria-hidden />
-        <span>
-          达人 IP 驻地不代表客源地。星图预计播放和播放中位数均不能替代近期均播。
-        </span>
-      </div>
-      <div className="divider topgap" />
-      <p className="meta topgap">
-        抖音开放平台的移动或网站应用授权受用途限制。本页不接收该渠道用户数据用于评定资格。
-      </p>
-    </Panel>
-  );
-}
-
+/** 平时是页面底部的一行，打开后在上方展开对话。 */
 export function Assistant() {
   const s = useStudio();
   const p = projectOf(s);
-  if (s.page === 'connect') return <IntakeAssistant s={s} />;
-  const t = taskIn(s);
-  const all = candidates(p, t);
-  const eligible = all.filter((x) => x.ok).length;
-  const need = all.filter((x) => x.status === 'need').length;
+  const { agentOpen, chat, pending } = s;
+  const [text, setText] = useState('');
+  const talk = useRef<HTMLDivElement>(null);
   const advice = adviceFor(s, p);
-  const used = totalFee(p);
+  useEffect(() => {
+    const el = talk.current;
+    if (el && (chat.length || pending)) el.scrollTop = el.scrollHeight;
+  }, [agentOpen, chat, pending]);
   return (
-    <Panel
-      settings
-      foot={
-        <>
-          <div className="quick">
-            {quickCommands(s, p).map((text) => (
-              <Button
-                key={text}
-                className="quickbtn"
-                onClick={() => command(text)}
+    <aside
+      className={agentOpen ? 'assistant open' : 'assistant'}
+      aria-label={ASSISTANT}
+    >
+      {agentOpen && (
+        <div className="talk" ref={talk}>
+          <div className="apart">
+            <Button
+              kind="text"
+              onClick={() => openSheet({ kind: 'permissions' })}
+            >
+              {levelText(p)}
+            </Button>
+            <Button kind="text" onClick={() => update({ agentOpen: false })}>
+              收起
+            </Button>
+          </div>
+          {advice && (
+            <div className="apart">
+              <p>
+                <b>{advice.title}</b>
+                <br />
+                {advice.note}
+              </p>
+              <Button onClick={advice.run}>{advice.action}</Button>
+            </div>
+          )}
+          <div className="row">
+            {quickCommands(s, p).map((x) => (
+              <button
+                key={x}
+                type="button"
+                className="tag"
+                onClick={() => command(x)}
               >
-                {text}
-              </Button>
+                {x}
+              </button>
             ))}
           </div>
-          <TalkBox p={p} />
-        </>
-      }
-    >
-      <div className="minirow">
-        <Badge tone="gray">本地模拟</Badge>
-        <Button
-          icon={History}
-          kind="text"
-          onClick={() => openSheet({ kind: 'history' })}
-        >
-          操作记录
-        </Button>
-      </div>
-      <div className="aiintro">
-        {advice ? (
-          <>
-            <h3>{advice.title}</h3>
-            <p>{advice.note}</p>
-            <Button kind="tint" onClick={advice.run}>
-              {advice.action}
-            </Button>
-          </>
-        ) : t.lead !== null ? (
-          <>
-            <h3>已为这条任务选好主推</h3>
-            <p>
-              建议由 <b>{nameOf(t.lead)}</b> 拍摄「{t.title}」。
-              {evaluate(p, t, t.lead).reason}
-            </p>
-          </>
-        ) : (
-          <>
-            <h3>先确认这条任务的拍法</h3>
-            <p>
-              「{t.title}」要求<b>{term(t.codes[2])}</b>。当前有 {eligible}{' '}
-              人具备可复核的样片证据。
-            </p>
-          </>
-        )}
-        <button
-          type="button"
-          className="trace"
-          onClick={() => openSheet({ kind: 'trace' })}
-        >
-          <ListChecks size={16} aria-hidden />
-          查看匹配依据 · {all.length} 位候选
-          <ChevronRight size={15} aria-hidden />
-        </button>
-      </div>
-      <div className="aibudget">
-        <div className="apart">
-          <b>项目名单</b>
-          <Button kind="text" onClick={() => go('roster')}>
-            查看
-          </Button>
-        </div>
-        {p.tasks.slice(0, 5).map((x, i) => (
-          <button
-            key={x.uid}
-            type="button"
-            className="miniassign"
-            onClick={() => go('match', i)}
-          >
-            {x.lead === null ? (
-              <UserRound size={18} aria-hidden />
-            ) : (
-              <Face id={x.lead} size={30} />
-            )}
-            <span>
-              {nameOf(x.lead)}
-              <small>
-                {term(x.codes[2])} {x.locked && '· 已锁定'}
-              </small>
-            </span>
-            <b>{leadFee(x.lead)}</b>
-          </button>
-        ))}
-        <div className="divider" />
-        <div className="apart">
-          <small>主推费用</small>
-          <span className={'costs ' + (used > p.budget ? 'bad' : '')}>
-            <b>{money(used)}</b> / {money(p.budget)}
-          </span>
-        </div>
-        <Track share={used / p.budget} />
-      </div>
-      {need > 0 && eligible > 0 && editable(p) && (
-        <div className="aiwarn">
-          <CircleAlert size={16} aria-hidden />
-          <span>{need} 位达人还需补证，暂不参与自动组单。</span>
+          <div className="pile" aria-live="polite">
+            {chat.map((x, i) => (
+              <div key={i} className={x.human ? 'mine' : 'reply'}>
+                {x.text}
+                {x.act && (
+                  <Button kind="text" onClick={x.act.run}>
+                    {x.act.label}
+                  </Button>
+                )}
+              </div>
+            ))}
+            {pending && <PlanPreview plan={pending} />}
+          </div>
         </div>
       )}
-      <div aria-live="polite">
-        {s.chat.map((x, i) => (
-          <div key={i} className={x.human ? 'talk human' : 'talk'}>
-            {x.text}
-            {x.act && (
-              <Button kind="text" onClick={x.act.run}>
-                {x.act.label}
-              </Button>
-            )}
-          </div>
-        ))}
-        {s.pending && <PlanPreview plan={s.pending} />}
-      </div>
-    </Panel>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          setText('');
+          command(text);
+        }}
+      >
+        <label htmlFor="say">助手</label>
+        <input
+          id="say"
+          autoComplete="off"
+          maxLength={400}
+          placeholder="写下想看到的镜头，或让我改名单"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        {!agentOpen && (
+          <Button kind="text" onClick={openAgent}>
+            展开
+          </Button>
+        )}
+        <button type="submit">发送</button>
+      </form>
+    </aside>
   );
 }
 

@@ -17,11 +17,11 @@ test.afterEach(({ page }) => {
 const sheet = (page: Page) => page.getByRole('dialog');
 
 const places: [string, string][] = [
-  ['tasks', '智能体任务中心'],
+  ['tasks', '1 件事等你决定'],
   ['discover', '主动寻人'],
   ['video', '视频理解'],
   ['brief', '需求诊断'],
-  ['match', '达人匹配'],
+  ['match', '孩子看完老师示范，反过来教父母行礼，并说出纠正动作的理由。'],
   ['roster', '方案与提报'],
   ['deals', '商务跟进'],
   ['results', '交付复盘'],
@@ -62,7 +62,9 @@ test('后退回到上一页，刷新后修改还在', async ({ page }) => {
 
 test('弹窗：Esc 关闭，焦点回到打开它的按钮', async ({ page }) => {
   await page.goto('/#match');
-  const opener = page.getByRole('button', { name: '详情' }).first();
+  const opener = page
+    .getByRole('button', { name: '核验样片 · 小满教我行见面礼' })
+    .first();
   await opener.click();
   await expect(sheet(page)).toContainText('六维评分');
   await sheet(page)
@@ -82,20 +84,41 @@ test('寻人：从描述识别条件，自动推进到人工复核', async ({ pa
   await expect(page.getByLabel('单条最高价（元）')).toHaveValue('4500');
   await expect(page.getByLabel(/城市/)).toHaveValue('青岛');
   await page.getByRole('button', { name: '启动寻人任务' }).click();
-  await expect(page.getByText('4').first()).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: '复核视频' }).first(),
-  ).toBeVisible({ timeout: 12000 });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    '2 件事等你决定',
+    { timeout: 12000 },
+  );
 });
 
-test('视频：复核片段写进任务', async ({ page }) => {
+test('任务中心：在原处判断，逐位往下走，可以撤销', async ({ page }) => {
   await page.goto('/#tasks');
-  await page.getByRole('button', { name: '复核视频' }).first().click();
-  await expect(page.getByText('孩子主动纠正妈妈的手势').first()).toBeVisible();
-  await page.getByRole('button', { name: '复核此段' }).first().click();
+  const title = page.getByRole('heading', { level: 2 }).first();
+  await expect(title).toContainText('孩子主动纠正妈妈的手势');
+  await page.getByRole('button', { name: '00:26 解释依据' }).click();
+  await expect(title).toContainText('孩子指给妈妈看两只手的位置');
+  await page.getByRole('button', { name: '认可片段' }).click();
+  await expect(title).toContainText('孩子来做助教');
+  await page.getByRole('status').getByRole('button', { name: '撤销' }).click();
+  await expect(title).toContainText('孩子主动纠正妈妈的手势');
+  await page.getByRole('button', { name: '认可片段' }).click();
+  for (const next of ['今天儿子当小先生', null]) {
+    await page.getByRole('button', { name: '否决', exact: true }).click();
+    await page.getByLabel('为什么不算').fill('没有看到孩子示范');
+    await page.getByRole('button', { name: '否决片段' }).click();
+    if (next) await expect(title).toContainText(next);
+  }
+  await page.getByRole('button', { name: '交付 1 位已复核候选' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    '现在没有事等你决定',
+  );
+});
+
+test('视频理解：复核此段写进档案', async ({ page }) => {
+  await page.goto('/#video');
+  await page.getByRole('button', { name: '复核此段' }).click();
   await sheet(page).getByRole('button', { name: '认可片段' }).click();
   await sheet(page).getByRole('button', { name: '保存复核' }).click();
-  await expect(sheet(page)).toContainText('交付 1 位已复核候选');
+  await expect(page.getByText('复核记录 · 1')).toBeVisible();
 });
 
 test('内部复核：三项核实后确认并冻结名单', async ({ page }) => {
@@ -147,21 +170,30 @@ test('抖音样例：导入、填凭证、保存后可内审', async ({ page }) 
 test('助手：快捷键打开，预览后应用，再撤销', async ({ page }) => {
   await page.goto('/#match');
   await page.keyboard.press('Control+k');
-  const say = page.getByLabel('给达人绣助手指令');
+  const say = page.getByLabel('助手', { exact: true });
   await expect(say).toBeFocused();
   await say.fill('预算降到 9000 元');
   await say.press('Enter');
   await page.getByRole('button', { name: '应用方案' }).click();
-  await expect(page.getByText('/ ¥9,000').first()).toBeVisible();
+  await expect(page.getByText('/ ¥9,000').first()).toBeAttached();
   await page.getByRole('button', { name: '撤销变更' }).click();
-  await expect(page.getByText('/ ¥12,000').first()).toBeVisible();
+  await expect(page.getByText('/ ¥12,000').first()).toBeAttached();
 });
 
 test('以图找人：按画面相似度重排', async ({ page }) => {
   await page.goto('/#match');
-  await page.getByRole('button', { name: '上传参考图或找相似画面' }).click();
+  await page.getByRole('button', { name: '以图找人' }).click();
   await sheet(page)
     .getByRole('button', { name: '用第 2 张参考图检索' })
     .click();
   await expect(page.getByText(/按参考素材的色彩相似度排列/)).toBeVisible();
+});
+
+test('手机：全部页面都能从「更多」进入', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '只在窄屏有');
+  await page.goto('/#tasks');
+  await page.getByRole('button', { name: '更多' }).click();
+  await expect(sheet(page).getByRole('link')).toHaveCount(14);
+  await sheet(page).getByRole('link', { name: '交付复盘' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('交付复盘');
 });

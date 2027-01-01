@@ -4,7 +4,6 @@ import { creators, nameOf } from '../../src/domain/creators.ts';
 import {
   candidates,
   evaluate,
-  feeOf,
   inPool,
   rosterIssues,
   seatOf,
@@ -389,5 +388,3 @@ export function command(input: string): void {
     open({ kind: 'permissions' }),
   );
 }
-export const leadFee = (id: number | null): string =>
-  id === null ? '—' : money(feeOf(project(), id));

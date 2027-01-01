@@ -11,12 +11,14 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "design:build": "node scripts/design-tokens.ts",
+    "design:check": "node scripts/design-tokens.ts --check",
     "architecture": "depcruise src web scripts tests --config .dependency-cruiser.json --output-type err",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test \"tests/*.test.ts\"",
     "test:browser": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run architecture && npm run format:check && npm test"
+    "check": "npm run typecheck && npm run lint && npm run design:check && npm run architecture && npm run format:check && npm test"
   },
   "dependencies": {
     "lucide-react": "^1.98.0",

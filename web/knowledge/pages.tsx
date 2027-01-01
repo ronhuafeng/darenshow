@@ -1,11 +1,3 @@
-import {
-  ChevronRight,
-  FileText,
-  Layers,
-  Plus,
-  Search,
-  UserRound,
-} from 'lucide-react';
 import { useState } from 'react';
 import { cases, findTag, tags, term } from '../../src/domain/catalog.ts';
 import { creators } from '../../src/domain/creators.ts';
@@ -50,7 +42,7 @@ export function Memories() {
         title="组织记忆"
         note="汇总本浏览器内的项目经验。复用前请核对场景、权限和时效。"
       >
-        <Button icon={Plus} kind="primary" onClick={add}>
+        <Button kind="primary" onClick={add}>
           添加经验
         </Button>
       </Heading>
@@ -61,7 +53,6 @@ export function Memories() {
       />
       <div className="tools">
         <div className="row searchcell">
-          <Search size={18} aria-hidden />
           <input
             aria-label="搜索组织记忆"
             placeholder="查项目、达人、能力或反馈"
@@ -88,7 +79,6 @@ export function Memories() {
             <div className="actions">
               {x.code && (
                 <Button
-                  icon={Layers}
                   kind="text"
                   onClick={() => openSheet({ kind: 'term', code: x.code })}
                 >
@@ -97,7 +87,6 @@ export function Memories() {
               )}
               {x.id !== null && creators[x.id] && (
                 <Button
-                  icon={UserRound}
                   kind="text"
                   onClick={() =>
                     openSheet({
@@ -112,8 +101,6 @@ export function Memories() {
                 </Button>
               )}
               <Button
-                icon={FileText}
-                kind="tint"
                 onClick={() =>
                   openSheet({
                     kind: 'diagnose',
@@ -127,13 +114,7 @@ export function Memories() {
           </article>
         ))}
         {!shown.length && (
-          <Empty
-            action={
-              <Button icon={Plus} kind="primary" onClick={add}>
-                记录第一条经验
-              </Button>
-            }
-          >
+          <Empty action={<Button onClick={add}>记录第一条经验</Button>}>
             暂无匹配的项目记录。复核视频、处理反馈或提交验收后会在这里出现。
           </Empty>
         )}
@@ -223,7 +204,6 @@ export function Dictionary() {
         )}
       />
       <div className="row searchcell">
-        <Search size={18} aria-hidden />
         <input
           aria-label="搜索标签与案例"
           placeholder="按名称、编码、动作或场景搜索"
@@ -244,7 +224,6 @@ export function Dictionary() {
               <b>{x.name}</b>　<small>{x.group}</small>
               <span className="def">{x.note}</span>
             </span>
-            <ChevronRight size={18} aria-hidden />
           </button>
         ))}
         {!shown.length && <Empty>未找到相关标签。</Empty>}
@@ -262,7 +241,6 @@ export function TermSheet({ code }: { code: string }) {
         size="compact"
         foot={
           <Button
-            icon={Plus}
             kind="primary"
             onClick={() => {
               const ability = findTag(found.codes[2]);
@@ -320,7 +298,6 @@ export function TermSheet({ code }: { code: string }) {
         {used.map((c) => (
           <Button
             key={c.code}
-            kind="soft"
             onClick={() => openSheet({ kind: 'term', code: c.code })}
           >
             {c.title}

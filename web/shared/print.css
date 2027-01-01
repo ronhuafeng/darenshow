@@ -1,0 +1,45 @@
+@media print {
+  body {
+    overflow: visible !important;
+  }
+  .app > :not(.sheet),
+  .sheetHead,
+  .sheetFoot,
+  .sheet button,
+  .upFile {
+    display: none !important;
+  }
+  .sheet,
+  .sheet.wide,
+  .sheet.compact,
+  .sheetFrame,
+  .sheetBody {
+    position: static;
+    display: block;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    animation: none;
+  }
+  .sheet::backdrop {
+    display: none;
+  }
+  .sheetBody > *,
+  .paper > * {
+    margin-bottom: var(--space-16);
+  }
+  .block,
+  .printblock {
+    break-inside: avoid;
+  }
+  .face,
+  .shot > span,
+  .stillTile {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

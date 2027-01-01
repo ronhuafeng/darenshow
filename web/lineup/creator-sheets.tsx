@@ -1,16 +1,3 @@
-import {
-  Check,
-  ClipboardCheck,
-  Film,
-  ImagePlus,
-  ListPlus,
-  MessagesSquare,
-  Minus,
-  ScanLine,
-  ScanSearch,
-  UserPlus,
-  UserRound,
-} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { term } from '../../src/domain/catalog.ts';
 import {
@@ -75,26 +62,15 @@ export function CreatorSheet({ id, part }: { id: number; part: number }) {
     .filter((x) => x.done && x.code === t.codes[2])
     .slice(-3);
   const next = verdict.ok ? (
-    <Button
-      icon={UserPlus}
-      kind="primary"
-      disabled={!pickable}
-      onClick={() => chooseSeat(id)}
-    >
+    <Button kind="primary" disabled={!pickable} onClick={() => chooseSeat(id)}>
       {seatOf(t, id) ? '调整人选' : '加入名单'}
     </Button>
   ) : verdict.status === 'need' && verdict.fit ? (
     <>
       {!asked && (
-        <Button icon={ListPlus} onClick={() => openDraftForm('ask', id)}>
-          加入补证清单
-        </Button>
+        <Button onClick={() => openDraftForm('ask', id)}>加入补证清单</Button>
       )}
-      <Button
-        icon={ClipboardCheck}
-        kind="primary"
-        onClick={() => openVerify(id)}
-      >
+      <Button kind="primary" onClick={() => openVerify(id)}>
         人工复核
       </Button>
     </>
@@ -108,15 +84,11 @@ export function CreatorSheet({ id, part }: { id: number; part: number }) {
       title="达人与作品核验"
       foot={
         <>
-          <Button
-            icon={ScanSearch}
-            kind="subtle"
-            onClick={() => void searchByImage(work.frame)}
-          >
+          <Button kind="text" onClick={() => void searchByImage(work.frame)}>
             相似画面
           </Button>
           {pickable && (
-            <Button kind="subtle" onClick={() => openDraftForm('exclude', id)}>
+            <Button kind="text" onClick={() => openDraftForm('exclude', id)}>
               本题排除
             </Button>
           )}
@@ -125,21 +97,15 @@ export function CreatorSheet({ id, part }: { id: number; part: number }) {
       }
     >
       <div className="actions">
-        <Button icon={Film} kind="tint" onClick={() => openFilm(id, part)}>
-          视频理解
-        </Button>
+        <Button onClick={() => openFilm(id, part)}>视频理解</Button>
         <Button
-          icon={UserRound}
           onClick={() =>
             openSheet({ kind: 'profile', id, index: getState().idx, tab: 0 })
           }
         >
           完整档案
         </Button>
-        <Button
-          icon={MessagesSquare}
-          onClick={() => openSheet({ kind: 'deal', id })}
-        >
+        <Button onClick={() => openSheet({ kind: 'deal', id })}>
           商务跟进
         </Button>
       </div>
@@ -172,9 +138,7 @@ export function CreatorSheet({ id, part }: { id: number; part: number }) {
       />
       <div className="still">
         <Shot frame={work.frame} label={work.title} />
-        <span>
-          <ScanLine size={16} aria-hidden /> 模拟片段 · {work.span}
-        </span>
+        <span> 模拟片段 · {work.span}</span>
       </div>
       <p className="meta">
         模拟记录 · DRX-{id + 1}-{part + 1}　{c.name}　2026 年 12 月
@@ -253,7 +217,6 @@ export function SeatSheet({ id }: { id: number }) {
         <>
           {seat && (
             <Button
-              icon={Minus}
               kind="danger"
               onClick={() => assign(null, seat === '主推' ? 'lead' : 'alt')}
             >
@@ -264,11 +227,7 @@ export function SeatSheet({ id }: { id: number }) {
             <Button onClick={() => assign(id, 'alt')}>设为备选</Button>
           )}
           {seat !== '主推' && (
-            <Button
-              icon={Check}
-              kind="primary"
-              onClick={() => assign(id, 'lead')}
-            >
+            <Button kind="primary" onClick={() => assign(id, 'lead')}>
               设为主推
             </Button>
           )}
@@ -321,7 +280,7 @@ export function ComparisonSheet() {
       '分工',
       ({ c, v }) =>
         v.ok ? (
-          <Button kind="tint" onClick={() => chooseSeat(c.id)}>
+          <Button onClick={() => chooseSeat(c.id)}>
             {seatOf(t, c.id) || '选用'}
           </Button>
         ) : (
@@ -423,7 +382,8 @@ export const ReferenceSheet = () => (
       ))}
     </div>
     <label className="upload">
-      <ImagePlus size={24} aria-hidden /> 上传一张参考图
+      {' '}
+      上传一张参考图
       <input
         type="file"
         accept="image/png,image/webp,image/jpeg"

@@ -1,19 +1,3 @@
-import {
-  ChartNoAxesCombined,
-  Check,
-  ClipboardCheck,
-  Copy,
-  Download,
-  FileText,
-  ListChecks,
-  Megaphone,
-  Pencil,
-  PencilLine,
-  Plus,
-  ScanFace,
-  Sparkles,
-  Users,
-} from 'lucide-react';
 import { metricCount, money, reachRate } from '../../src/domain/format.ts';
 import { editable, stageNames } from '../../src/domain/project.ts';
 import {
@@ -48,17 +32,11 @@ export function Brief() {
         title="需求诊断"
         note="从客户简报提取目标、限制条件和可验收动作。"
       >
-        <Button
-          icon={Sparkles}
-          kind="tint"
-          onClick={() => openSheet({ kind: 'diagnose', text: '' })}
-        >
+        <Button onClick={() => openSheet({ kind: 'diagnose', text: '' })}>
           诊断简报
         </Button>
-        <Button icon={PencilLine} onClick={() => openProjectEditor(true)}>
-          编辑简报
-        </Button>
-        <Button icon={ScanFace} kind="primary" onClick={() => go('match')}>
+        <Button onClick={() => openProjectEditor(true)}>编辑简报</Button>
+        <Button kind="primary" onClick={() => go('match')}>
           匹配达人
         </Button>
       </Heading>
@@ -80,9 +58,7 @@ export function Brief() {
       </div>
       <div className="sectionHead">
         <h2>拍摄任务 · {p.tasks.length}</h2>
-        <Button icon={Plus} kind="soft" onClick={() => openTaskEditor()}>
-          新增任务
-        </Button>
+        <Button onClick={() => openTaskEditor()}>新增任务</Button>
       </div>
       <div className="pile">
         {p.tasks.map((t, i) => (
@@ -93,11 +69,7 @@ export function Brief() {
               </small>
               <div className="row">
                 <Badge tone={t.kind === '搜索' ? 'blue' : ''}>{t.kind}</Badge>
-                <Button
-                  icon={Pencil}
-                  kind="text"
-                  onClick={() => openTaskEditor(i)}
-                >
+                <Button kind="text" onClick={() => openTaskEditor(i)}>
                   编辑
                 </Button>
               </div>
@@ -124,7 +96,7 @@ export function Brief() {
                   </label>
                 ))}
               </div>
-              <Button icon={Users} kind="text" onClick={() => go('match', i)}>
+              <Button kind="text" onClick={() => go('match', i)}>
                 查看人选
               </Button>
             </div>
@@ -150,9 +122,7 @@ export function Ideas() {
     );
   };
   const addPitch = (
-    <Button icon={Plus} onClick={() => openDraftForm('pitch')}>
-      录入提案
-    </Button>
+    <Button onClick={() => openDraftForm('pitch')}>录入提案</Button>
   );
   return (
     <>
@@ -161,11 +131,7 @@ export function Ideas() {
         note="让熟悉目的地的创作者提交拍法。采纳后转成待确认任务。"
       >
         {addPitch}
-        <Button
-          icon={Megaphone}
-          kind="primary"
-          onClick={() => openDraftForm('call')}
-        >
+        <Button kind="primary" onClick={() => openDraftForm('call')}>
           新建征集
         </Button>
       </Heading>
@@ -182,7 +148,7 @@ export function Ideas() {
                 <small>
                   单条上限 {money(c.max)} · 截至 {c.due}
                 </small>
-                <Button icon={Copy} kind="text" onClick={() => copy(c)}>
+                <Button kind="text" onClick={() => copy(c)}>
                   复制邀约
                 </Button>
               </div>
@@ -213,11 +179,7 @@ export function Ideas() {
               {x.feedback && <p>反馈 · {x.feedback}</p>}
               <div className="actions">
                 {x.state === '已采纳' ? (
-                  <Button
-                    icon={ListChecks}
-                    kind="text"
-                    onClick={() => go('brief')}
-                  >
+                  <Button kind="text" onClick={() => go('brief')}>
                     核对拍摄任务
                   </Button>
                 ) : x.state ? (
@@ -226,15 +188,9 @@ export function Ideas() {
                   </Button>
                 ) : (
                   <>
+                    <Button onClick={() => adoptPitch(i)}>采纳为任务</Button>
                     <Button
-                      icon={Check}
-                      kind="tint"
-                      onClick={() => adoptPitch(i)}
-                    >
-                      采纳为任务
-                    </Button>
-                    <Button
-                      kind="subtle"
+                      kind="text"
                       onClick={() => openDraftForm('decline', i)}
                     >
                       退回建议
@@ -265,15 +221,10 @@ export function After() {
         title="交付复盘"
         note="演示订单按同一日期核对，未提供的分项保留为空。"
       >
-        <Button
-          icon={FileText}
-          onClick={() => openSheet({ kind: 'intakeGuide' })}
-        >
+        <Button onClick={() => openSheet({ kind: 'intakeGuide' })}>
           投后数据来源
         </Button>
-        <Button icon={ListChecks} onClick={() => go('roster')}>
-          查看名单
-        </Button>
+        <Button onClick={() => go('roster')}>查看名单</Button>
       </Heading>
       <div className="notice">
         {ready
@@ -324,15 +275,12 @@ export function After() {
               )}
               <div className="actions">
                 <Button
-                  icon={FileText}
                   onClick={() => openSheet({ kind: 'callsheet', index: i })}
                 >
                   拍摄简报
                 </Button>
                 {ready && (
                   <Button
-                    icon={ClipboardCheck}
-                    kind="primary"
                     onClick={() =>
                       openSheet({ kind: 'freeform', type: 'result', arg: i })
                     }
@@ -347,11 +295,8 @@ export function After() {
       </div>
       {ready && (
         <div className="actions right topgap">
-          <Button icon={Download} onClick={exportResults}>
-            导出复盘
-          </Button>
+          <Button onClick={exportResults}>导出复盘</Button>
           <Button
-            icon={ChartNoAxesCombined}
             kind="primary"
             disabled={p.stage === 'done'}
             onClick={closeProject}

@@ -1,0 +1,31 @@
+.page-tags .pile,
+.page-memory .pile {
+  gap: 0;
+  margin-top: 0;
+}
+.lexrow {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  justify-content: start;
+  gap: var(--space-12);
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+}
+.lexrow:hover b {
+  color: var(--indigo);
+}
+.lexrow small {
+  display: inline;
+}
+.num {
+  color: var(--ink-muted);
+}
+.def {
+  display: block;
+  font: var(--text-small);
+}

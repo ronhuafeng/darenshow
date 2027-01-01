@@ -1,18 +1,3 @@
-import {
-  ArrowRight,
-  Check,
-  Film,
-  Lightbulb,
-  ListChecks,
-  Pause,
-  PencilLine,
-  Plus,
-  Radar,
-  ScanFace,
-  ShieldCheck,
-  UserPlus,
-  Users,
-} from 'lucide-react';
 import { evaluate, feeOf, inPool } from '../../src/domain/eligibility.ts';
 import { money } from '../../src/domain/format.ts';
 import {
@@ -50,57 +35,51 @@ import {
 } from '../state/jobs.ts';
 import { openTaskFor } from '../state/projects.ts';
 import { go, openSheet, project } from '../state/studio.ts';
-import { JobAction, JobChip, watchJob } from './job-status.tsx';
+import { JobAction, JobProgress, watchJob } from './job-status.tsx';
 
-const ToTask = ({ job, kind }: { job: Job; kind?: 'primary' | 'tint' }) => (
-  <Button icon={Plus} kind={kind} onClick={() => openTaskFor(job.code)}>
+const ToTask = ({ job, kind }: { job: Job; kind?: 'primary' }) => (
+  <Button kind={kind} onClick={() => openTaskFor(job.code)}>
     转为拍摄任务
   </Button>
 );
 
 /** 弹窗底部的下一步，取决于任务停在哪里。 */
-function NextStep({ p, job }: { p: Project; job: Job }) {
+export function NextStep({ p, job }: { p: Project; job: Job }) {
   const { id, reason } = job;
   const status = statusOf(p, job);
   const approved = approvedIn(p, job).length;
   const again = (label: string) => (
-    <Button icon={Radar} kind="primary" onClick={() => huntAgain(id)}>
+    <Button kind="primary" onClick={() => huntAgain(id)}>
       {label}
     </Button>
   );
   if (job.probe && status === 'wait' && job.hits.length && allChecked(job))
     return (
-      <Button icon={Check} kind="primary" onClick={() => collectProbe(id)}>
+      <Button kind="primary" onClick={() => collectProbe(id)}>
         完成试搜
       </Button>
     );
   if (status === 'old')
     return (
-      <Button icon={Radar} kind="primary" onClick={() => go('hunt')}>
+      <Button kind="primary" onClick={() => go('hunt')}>
         按当前任务重找
       </Button>
     );
   if (status === 'run')
     return (
       <>
-        <Button icon={Pause} onClick={() => toggleJob(id)}>
-          暂停
-        </Button>
-        <Button icon={ArrowRight} kind="primary" onClick={() => stepJob(id)}>
+        <Button onClick={() => toggleJob(id)}>暂停</Button>
+        <Button kind="primary" onClick={() => stepJob(id)}>
           立即执行下一步
         </Button>
       </>
     );
-  if (status === 'hold') return <JobAction p={p} job={job} />;
+  if (status === 'hold') return <JobAction p={p} job={job} kind="primary" />;
   if (status === 'done')
     return job.probe ? (
       <ToTask job={job} kind="primary" />
     ) : (
-      <Button
-        icon={ScanFace}
-        kind="primary"
-        onClick={() => go('match', taskIndexOf(p, job))}
-      >
+      <Button kind="primary" onClick={() => go('match', taskIndexOf(p, job))}>
         打开匹配名单
       </Button>
     );
@@ -108,19 +87,13 @@ function NextStep({ p, job }: { p: Project; job: Job }) {
   if (reason === 'cap' || reason === 'scope')
     return (
       <>
-        <Button icon={Users} onClick={() => limitToOwnPool(id)}>
-          只查内部库
-        </Button>
+        <Button onClick={() => limitToOwnPool(id)}>只查内部库</Button>
         {reason === 'cap' ? (
-          <Button icon={Check} kind="primary" onClick={() => raiseCap(id)}>
+          <Button kind="primary" onClick={() => raiseCap(id)}>
             确认模拟额度 {money(sourceCost(job))}
           </Button>
         ) : (
-          <Button
-            icon={ShieldCheck}
-            kind="primary"
-            onClick={() => go('ledger')}
-          >
+          <Button kind="primary" onClick={() => go('ledger')}>
             检查权限
           </Button>
         )}
@@ -128,14 +101,14 @@ function NextStep({ p, job }: { p: Project; job: Job }) {
     );
   if (reason === 'manual')
     return (
-      <Button icon={ArrowRight} kind="primary" onClick={() => stepJob(id)}>
+      <Button kind="primary" onClick={() => stepJob(id)}>
         手动执行一步
       </Button>
     );
   if (reason === 'limits')
     return (
       <>
-        <Button icon={Check} kind="primary" onClick={() => go('brief')}>
+        <Button kind="primary" onClick={() => go('brief')}>
           确认任务
         </Button>
         <Button onClick={() => retryJob(id)}>重试</Button>
@@ -144,25 +117,23 @@ function NextStep({ p, job }: { p: Project; job: Job }) {
   if (reason === 'gap')
     return (
       <>
-        <Button icon={Lightbulb} onClick={() => callFromJob(id)}>
-          起草征集
-        </Button>
+        <Button onClick={() => callFromJob(id)}>起草征集</Button>
         {again('调整条件')}
       </>
     );
   if (approved)
     return (
-      <Button icon={Check} kind="primary" onClick={() => finishJob(id)}>
+      <Button kind="primary" onClick={() => finishJob(id)}>
         交付 {approved} 位已复核候选
       </Button>
     );
   if (allChecked(job))
     return (
-      <Button icon={Radar} kind="primary" onClick={() => replaceHits(id)}>
+      <Button kind="primary" onClick={() => replaceHits(id)}>
         继续找替补
       </Button>
     );
-  return <JobAction p={p} job={job} />;
+  return <JobAction p={p} job={job} kind="primary" />;
 }
 
 function CandidateAction({
@@ -184,26 +155,14 @@ function CandidateAction({
   )
     return null;
   if (!inPool(p, who))
-    return (
-      <Button icon={UserPlus} onClick={() => joinFromJob(job.id, who)}>
-        登记线索
-      </Button>
-    );
+    return <Button onClick={() => joinFromJob(job.id, who)}>登记线索</Button>;
   if (job.probe) return <ToTask job={job} />;
   if (!evaluate(p, task, who).ok)
-    return (
-      <Button icon={ListChecks} onClick={() => verifyFromJob(job.id, who)}>
-        补证复核
-      </Button>
-    );
+    return <Button onClick={() => verifyFromJob(job.id, who)}>补证复核</Button>;
   return passed ? (
-    <Button icon={UserPlus} onClick={() => seatFromJob(job.id, who)}>
-      安排席位
-    </Button>
+    <Button onClick={() => seatFromJob(job.id, who)}>安排席位</Button>
   ) : (
-    <Button icon={Check} onClick={() => passCandidate(job.id, who)}>
-      核准候选
-    </Button>
+    <Button onClick={() => passCandidate(job.id, who)}>核准候选</Button>
   );
 }
 
@@ -214,7 +173,6 @@ export function JobSheet({ id }: { id: number }) {
   const task = taskOf(p, job);
   const status = statusOf(p, job);
   const index = taskIndexOf(p, job);
-  const past = (k: number) => job.step > k || status === 'done';
   return (
     <Sheet
       title={'任务详情 · ' + String(id).padStart(3, '0')}
@@ -231,7 +189,6 @@ export function JobSheet({ id }: { id: number }) {
       }
     >
       <div className="apart">
-        <JobChip p={p} job={job} />
         <small>
           {job.at} 更新　·　
           {job.probe ? '独立试搜' : '素材任务 v' + job.v}
@@ -239,17 +196,19 @@ export function JobSheet({ id }: { id: number }) {
       </div>
       <h2>{job.title}</h2>
       <p>{job.goal}</p>
-      <div className="process">
+      <JobProgress p={p} job={job} />
+      <ol className="process">
         {steps.map((label, k) => (
-          <span
+          <li
             key={label}
-            className={past(k) ? 'past' : job.step === k ? 'now' : ''}
+            aria-current={
+              job.step === k && status !== 'done' ? 'step' : undefined
+            }
           >
-            <b>{past(k) ? <Check size={14} aria-hidden /> : k + 1}</b>
             {label}
-          </span>
+          </li>
         ))}
-      </div>
+      </ol>
       <div className={status === 'wait' ? 'warn' : 'notice'}>
         {jobMessage(p, job)}
         {status === 'wait' && job.reason === 'cap' && (
@@ -265,7 +224,7 @@ export function JobSheet({ id }: { id: number }) {
           {money(job.max)}　/　目标 {job.limit} 人
         </small>
         {task && (
-          <Button icon={PencilLine} kind="text" onClick={() => huntAgain(id)}>
+          <Button kind="text" onClick={() => huntAgain(id)}>
             修改条件重跑
           </Button>
         )}
@@ -273,7 +232,7 @@ export function JobSheet({ id }: { id: number }) {
       {job.probe && (
         <div className="notice apart">
           本次只探索线索，不占项目席位。
-          <ToTask job={job} kind="tint" />
+          <ToTask job={job} />
         </div>
       )}
       {task && job.hits.length > 0 && <h3>候选线索 · {job.hits.length} 人</h3>}
@@ -299,13 +258,7 @@ export function JobSheet({ id }: { id: number }) {
               </div>
               <p>{verdict.reason}</p>
               <div className="actions">
-                <Button
-                  icon={Film}
-                  kind="tint"
-                  onClick={() => watchJob(id, who)}
-                >
-                  看作品
-                </Button>
+                <Button onClick={() => watchJob(id, who)}>看作品</Button>
                 {!job.probe && (
                   <Button
                     onClick={() =>
@@ -328,7 +281,7 @@ export function JobSheet({ id }: { id: number }) {
         {!job.log.length && <p>已加入队列。</p>}
       </details>
       {status === 'wait' && job.hits.length > 0 && (
-        <Button icon={Radar} kind="text" onClick={() => replaceHits(id)}>
+        <Button kind="text" onClick={() => replaceHits(id)}>
           排除本批，另找一组
         </Button>
       )}
