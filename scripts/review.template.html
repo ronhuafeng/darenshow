@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src 'none';base-uri 'none';form-action 'none'">
+<title>达人绣 · 抖音达人治理工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153a35;background:#f4f6f4;font:14px/1.6 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}main{max-width:1450px;margin:auto;padding:28px 4vw}header{background:#0d4037;color:white;padding:26px 30px;border-radius:20px}header b{color:#c3ef99;letter-spacing:1px}h1{font-size:clamp(23px,3vw,34px);margin:8px 0}p{margin:6px 0}header p{color:#d2e7da}h2{font-size:17px;margin:20px 0 10px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}button,input,select{border-radius:8px;font:inherit;color:inherit;background:white;padding:8px 12px;border:1px solid #d5e0dc;max-width:100%}button,select{cursor:pointer}button:hover,button.active{background:#dff5d7;border-color:#38836a}.grid button{text-align:left;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:6px}.grid strong{font-size:21px}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0 10px}#summary{margin-left:auto;font-weight:600}.panel{background:white;border:1px solid #d5e0dc;border-radius:14px;overflow:auto;max-height:62vh}table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:1020px}th,td{text-align:left;vertical-align:middle;border-bottom:1px solid #e6ece9;padding:12px}th{position:sticky;top:0;background:#164f43;color:white;z-index:2}th:first-child,td:first-child{position:sticky;left:0;white-space:nowrap}td:first-child{background:white;font-weight:650}th:first-child{z-index:3}td select{font-size:13px;padding:5px}tr:hover td{background:#f1faf3}small{display:block;color:#56746c;font-size:12px}.note{background:#fff5e3;color:#754414;padding:14px 18px;border-radius:12px;margin:10px 0}.bottom{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:12px}details{margin-top:14px}summary{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.grid button{font-size:12px;padding:8px}main{padding:14px}header{padding:18px}}
+</style>
+<main>
+<header><b>达人绣　 /　数据治理</b><h1>抖音达人核查工作台</h1><p id="subtitle"></p></header>
+<h2>按核查任务筛选</h2><div class="grid" id="queues"></div>
+<div class="bar"><input id="find" placeholder="查内部编号、题材或缺项" aria-label="搜索"><select id="topic" aria-label="题材"></select><select id="status" aria-label="复核状态"></select><button id="reset">清除筛选</button><span id="summary" aria-live="polite"></span></div>
+<div class="note" id="explain"></div>
+<div class="panel" id="panel"><table><thead><tr><th>达人编号</th><th>下一步</th><th>身份与链接</th><th>重复检查</th><th>题材线索</th><th>价格口径（元）</th><th>待补字段</th><th>复核进度</th></tr></thead><tbody id="grid"></tbody></table></div>
+<div class="bottom"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+<small id="storage"></small>
+<details open><summary>核查规则与权限边界</summary>
+<p>用第一列的达人编号回查飞书 TAL。按平台筛选后逐行保留，旧 ID 不是已确认的 UID。同昵称或同链接只提示核查。短链未展开。核对时不要删除下划线或前导零。</p>
+<p>以正的历史成交价优先，其次用正的星图参考价。5,000 元分组仅用于安排复询顺序。题材只从原始内容类型提取，须另核作品、出镜角色、可拍地和档期。</p>
+<p>本页复核进度不会修改飞书、授予使用许可或改变系统评分。未核实权限前不送模、不做业务评分和对外导出。仅限内部使用。</p></details>
+</main>
+<script type="application/json" id="payload">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id);
+const {rows,date}=JSON.parse($('payload').textContent);
+const tips={
+ '优先核实档期与授权':'先核对身份、当前含制作报价及档期，再索取两件独立原作和分用途许可。',
+ '核对同名或重复':'对照原档和账号主体。保留两份记录，直到有可靠的合并依据。',
+ '复核原始标识':'核对原始字符及标识类型。保留前导零和下划线，不能从格式猜测身份。',
+ '补ID·人工查链':'由有权操作的人员在站内核对短链是否仍有效，记录平台、标识类型和核实日期。',
+ '补源·回查历史':'缺少账号和链接，回看项目归档或向原合作负责人核实。',
+ '补价格':'核实最新报价及有效期，标明制作、差旅、使用权是否包含在内。',
+ '补题材':'获取获准查看的作品，补充题材和动作线索，不从报价推断能力。',
+ '复询预算与规格':'核对历史价与新需求的差异。优先确认合作规格、授权范围和当前档期。'
+};
+const names=Object.keys(tips);
+const statuses=['未开始','复核中','待补件','已复核'];
+let queue='',page=0,limit=35;
+const key='drx-progress-'+date;
+const progress=new Map();
+const notice=()=>$('storage').textContent='进度只存在当前页面，离开后会丢失。请在内部系统另记复核结果。';
+try{for(const [id,n] of JSON.parse(localStorage.getItem(key)||'[]'))if(statuses.includes(n))progress.set(id,n);
+ $('storage').textContent='进度保存在当前浏览器的本地存储中，仅含内部编号和复核状态。换浏览器或清除存储后不保留。';}catch{notice()}
+function node(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e}
+function choose(el,opts){for(let name of opts)el.append(node('option',name))}
+choose($('topic'),['全部题材',...new Set(rows.flatMap(r=>r.题材线索.split('、')))]);
+choose($('status'),['全部进度',...statuses]);
+$('subtitle').textContent=date+'　 /　'+rows.length+' 条历史记录　 /　授权待核 · 禁止业务评分和导出';
+function paint(){
+ const query=$('find').value.trim().toLowerCase();
+ const set=rows.filter(r=>(!queue||queue===r.核查队列)&&(!$('topic').selectedIndex||r.题材线索.split('、').includes($('topic').value))&&(!$('status').selectedIndex||$('status').value===(progress.get(r.达人编号)||statuses[0]))&&Object.values(r).join(' ').toLowerCase().includes(query));
+ $('summary').textContent='筛选 '+set.length+' / '+rows.length+'　已复核 '+rows.filter(r=>progress.get(r.达人编号)==='已复核').length;
+ $('queues').replaceChildren();
+ for(const k of names){
+  let b=node('button',k);b.append(node('strong',rows.filter(r=>r.核查队列===k).length));
+  b.className=queue===k?'active':'';b.setAttribute('aria-pressed',String(k===queue));
+  b.onclick=()=>{queue=queue===k?'':k;refresh()};$('queues').append(b);
+ }
+ $('explain').textContent=tips[queue]||'每条记录只进入一个优先队列。选择上方任务查看处理建议，点击同一项取消筛选。';
+ const pages=Math.max(1,Math.ceil(set.length/limit));page=Math.min(Math.max(0,page),pages-1);
+ $('page').textContent=(page+1)+' / '+pages;$('prev').disabled=!page;$('next').disabled=page===pages-1;
+ $('grid').replaceChildren();
+ if(!set.length){let td=node('td','未找到匹配记录，请调整筛选条件。');td.colSpan=8;let tr=node('tr','');tr.append(td);$('grid').append(tr)}
+ for(const r of set.slice(page*limit,(page+1)*limit)){
+  const tr=node('tr','');let id=r.达人编号;
+  for(let val of [id,r.核查队列,r.旧ID检查,r.重复线索,r.题材线索,r.价格口径,r.待补字段])tr.append(node('td',val));
+  tr.children[2].append(node('small',r.主页形态));
+  const select=node('select','');choose(select,statuses);select.value=progress.get(id)||statuses[0];select.setAttribute('aria-label',id+' 的复核进度');
+  select.onchange=()=>{progress.set(id,select.value);try{localStorage.setItem(key,JSON.stringify([...progress]))}catch{notice()}paint()};
+  const cell=node('td','');cell.append(select);tr.append(cell);$('grid').append(tr);
+ }
+}
+function refresh(){page=0;$('panel').scrollTop=0;paint()}
+$('prev').onclick=()=>{page--;$('panel').scrollTop=0;paint()};$('next').onclick=()=>{page++;$('panel').scrollTop=0;paint()};
+$('reset').onclick=()=>{queue='';$('topic').selectedIndex=$('status').selectedIndex=0;$('find').value='';refresh()};
+$('find').oninput=$('topic').onchange=$('status').onchange=refresh;
+paint();
+</script></html>

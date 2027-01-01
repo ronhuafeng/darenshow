@@ -107,8 +107,10 @@ function dyAccept(m){
  dyStage=null;dyPage=0;dyFilter='';go('connect');say('已导入 '+incoming.length+' 条，暂不参与模拟组单。')
 }
 function dyNum(s){return String(s??'').trim()!==''&&Number.isFinite(+s)}
-function dyAssess(c){
+function dyAssess(c,preview=false){
  const v=c.proof,t=task(),miss=[];
+ const auth=dyGrants.blockReason(v,c.src==='demo',dyToday(),preview);
+ if(auth)miss.push(auth);
  const raw=(v.plays||'').trim().split(/[\s,，、]+/).filter(Boolean);
  const vals=raw.length===15&&raw.every(n=>/^\d{1,11}$/.test(n))?raw.map(Number):[];
  const avg=vals.length?vals.reduce((s,n)=>s+n,0)/15:null;
@@ -130,10 +132,11 @@ function dyAssess(c){
  const score=miss.length||hold?null:values.reduce((s,n,i)=>s+Number(n)*weights[i],0)/100;
  const status=hold?'风险否决':miss.length?(miss.length===1&&!complete?'待评分':'待核验'):score<70?'未达 70 分':'可内审';
  const cpm=feeOk&&avg>0&&v.metrics&&v.ref&&v.at&&v.at<=dyToday()?+v.fee*1000/avg:null;
- return {avg,miss,score,status,hold,cpm,ready:status==='可内审',cover,feeOk,role}
+ return {avg:auth?null:avg,miss,score,status,hold,cpm:auth?null:cpm,ready:status==='可内审',cover,feeOk,role,
+  auth,canExport:!auth&&status==='可内审'&&dyGrants.isOn(v.allowExport)}
 }
 function dySampleReview(i){
- return {bound:'教学账号-'+(i+1),owner:'演示复核人',checked:'on',first:'DEMO-A-'+i,second:'DEMO-B-'+i,span1:'00:08–00:24',span2:'00:32–00:48',action:'教学演示，假设已在两件素材逐一核对以下动作。'+task().must,observed:'on',ref:'教学案例 · 统计表 07',at:dyToday(),fans:'120000',region:'济南',rate:'18',plays:'51000 78000 65000 90000 47000 52000 81000 43000 60800 79000 66000 75000 38200 60500 84000',metrics:'on',spec:'一条抖音短视频 / 含制作',fee:'4500',until:dyToday(),rights:'教学许可 · 本项目发布',available:'on',risk:'ok',s0:'88',s1:'84',s2:'95',s3:'81',s4:'93',s5:'90'}
+ return {bound:'教学账号-'+(i+1),owner:'演示复核人',checked:'on',first:'DEMO-A-'+i,second:'DEMO-B-'+i,span1:'00:08–00:24',span2:'00:32–00:48',action:'教学演示，假设已在两件素材逐一核对以下动作。'+task().must,observed:'on',ref:'教学案例 · 统计表 07',at:dyToday(),fans:'120000',region:'济南',rate:'18',plays:'51000 78000 65000 90000 47000 52000 81000 43000 60800 79000 66000 75000 38200 60500 84000',metrics:'on',spec:'一条抖音短视频 / 含制作',fee:'4500',until:dyToday(),rights:'G-SAMPLE0'+i,grantStatus:'active',grantUntil:dyToday(),allowReview:'on',allowExport:'on',available:'on',risk:'ok',s0:'88',s1:'84',s2:'95',s3:'81',s4:'93',s5:'90'}
 }
 
 function dyReview(i,example=false){
@@ -142,10 +145,10 @@ function dyReview(i,example=false){
  const val=(lab,k,type='text',extra='')=>field(lab,k,v[k]??'',type,extra);
  const check=(k,l)=>`<label class="inline"><input name="${k}" type="checkbox" ${v[k]?'checked':''}>${l}</label>`;
  const duo=(a,b)=>'<div class="two">'+a+b+'</div>';
- const assessment=dyAssess({...c,proof:v});
+ const assessment=dyAssess({...c,proof:v},true);
  overlay('按任务核验资料',`<div class="apart"><h2>${esc(c.nick)}</h2>${dyBadge(assessment)}</div><p class="meta">${dyIdLabel[c.kind]}　${esc(c.id)} · ${esc(c.batch)} · 原表第 ${c.n} 行</p>
  <div class="notice"><b>${esc(task().title)} · ${term(task().codes[2])}</b><p>${esc(task().must)}</p></div>
- <div class="apart"><small>可以分次填。全部依据仅留在本页，证据用内部编号代替原件。</small>${c.src==='demo'?btn('dy:fill:'+i,'填入模拟凭证','Sparkles','tint'):''}</div>
+ <div class="apart"><small>可分次填写。证据使用内部编号，浏览器会保留非教学授权的编号、期限、用途和撤权标记。</small>${c.src==='demo'?btn('dy:fill:'+i,'填入模拟凭证','Sparkles','tint'):''}</div>
  <form id="dyproof" data-index="${i}" autocomplete="off">
  <h3>账号归属与用途</h3>${duo(val('核对后的内部账号编号','bound'),val('复核人代号','owner'))}
  ${check('checked','已核实本次账号归属、资料有效期和用于筛选的许可。未使用受限的开放平台用户数据评定资格。')}
@@ -161,7 +164,14 @@ function dyReview(i,example=false){
  ${check('metrics','已核对后台来源、统计口径、样本顺序和剔除记录。未用播放中位数、预计播放或 IP 驻地代填。')}
  <div class="divider"></div><h3>核实本次合作</h3>
  ${val('规格与费用范围','spec')}${duo(val('本次报价（元）','fee','number','min="0" step="0.01"'),val('报价有效期至','until','date'))}
- ${val('商用授权范围及有效期凭证编号','rights') }${check('available','档期、拍摄条件及授权覆盖本次交付')}
+ ${check('available','已确认档期、拍摄条件及本次交付范围')}
+ <div class="divider"></div><h3>授权与撤权</h3>
+ <small>每份授权用唯一的非个人编号，例如 G-AB1234。有效期含截止日，按北京时间判断。每个任务须独立核对授权用途。变更权限请撤销旧编号后重新核验。</small>
+ ${duo(val('授权编号','rights','text',dyGrants.valid(dyGrants.ref(c.proof.rights))&&!dyGrants.blockReason(c.proof,c.src==='demo',dyToday())?'readonly':''),val('授权有效至','grantUntil','date'))}
+ ${pick('当前凭证状态','grantStatus',[['pending','待核实'],['active','已核实有效']],v.grantStatus||'pending')}
+ ${check('allowReview','授权明确允许本任务的内部评估')}
+ ${check('allowExport','另有许可导出内部核验清单（仅含可内审行）')}
+ ${dyGrants.valid(dyGrants.ref(c.proof.rights))?btn('dy:withdraw:'+i,'撤销这份授权','','danger'):''}
  ${pick('账号与本次合作风险','risk',[['','尚未核实'],['ok','两项均已核实通过'],['ban','存在否决项']],v.risk||'')}
  <div class="divider"></div><h3>人工评分</h3><small>各项 0–100 分。资料不足时可先保存，缺项不计算综合分。风险否决优先。</small>
  <div class="dygrades">${dims.map((x,j)=>val(x+' · '+weights[j]+'%','s'+j,'number','min="0" max="100" step="any"')).join('')}</div>
@@ -172,7 +182,7 @@ function dyReview(i,example=false){
 function dyBadge(a){return badge(a.status,a.hold||a.status==='未达 70 分'?'red':a.ready?'':'amber')}
 const dyMetric=x=>x==null?'待核':x.toLocaleString('zh-CN',{maximumFractionDigits:2});
 function dyLive(v,c){
- const a=dyAssess({...c,proof:v});
+ const a=dyAssess({...c,proof:v},true);
  el('#dylive').textContent='近 15 条均播　'+dyMetric(a.avg)+'　　预估 CPM　'+(a.cpm==null?'不可算':money(a.cpm));
  el('#dysummary').textContent=a.status+'　'+(a.hold?'停止提报，需人工处理风险。':a.score!=null?'加权分 '+dyMetric(a.score)+'。仅用于内部复核，未变更演示名单。':a.miss.join('、'))
 }
@@ -182,8 +192,14 @@ function dySave(i,v){
  if(v.first&&v.first===v.second)throw Error('两条作品编号相同，请检查原作。');
  if(v.bound&&pool.some((x,j)=>j!==i&&x.proof.bound===v.bound))throw Error('此内部账号已绑定本题另一条记录，请先复核标识，避免重复计入。');
  for(const s of [v.span1,v.span2])if(s&&!dySpan(s))throw Error('请按 00:08–00:24 填写时间段，结束时间需晚于开始。');
+ const demo=pool[i].src==='demo';
+ const previous=pool[i].proof;
+ v.rights=dyGrants.ref(v.rights);
+ if(dyGrants.revoked(v,demo))throw Error('该编号已撤权，请核实新的授权。');
+ if(dyGrants.revoked(previous,demo))return dySyncGrants();
+ dyGrants.register(v,demo,dyToday());
  const r=dyAssess({...pool[i],proof:v});
- pool[i].proof=v;dyFilter='';dyPage=Math.floor(i/20);closeLayer();render();say('仅本页保存 · '+r.status)
+ pool[i].proof=v;dyFilter='';dyPage=Math.floor(i/20);closeLayer();render();say(r.auth || ('已保存 · '+r.status))
 }
 function dySpan(x){let m=x.match(/^(\d{1,3}):([0-5]\d)\s*[-–—~至]\s*(\d{1,3}):([0-5]\d)$/);return !!m&&(+m[1]*60 + +m[2]< +m[3]*60 + +m[4])}
 const dyGuide=[
@@ -208,13 +224,13 @@ function connect(){
  const {q,ready,need,stop}=dyList(),t=task();
  const filtered=({need,ready,stop})[dyFilter]||q;
  dyPage=Math.max(0,Math.min(dyPage,Math.ceil(filtered.length/20)-1));
- return heading('抖音数据接入','当前项目 · 每条拍摄任务独立核验',btn('dy:guide','接入说明','FileText')+btn('dy:import','导入候选','Plus','primary'))+
+ return heading('抖音数据接入','当前项目 · 每条拍摄任务独立核验',btn('dy:guide','接入说明','FileText')+btn('dy:lookup','按编号撤权','','soft')+btn('dy:import','导入候选','Plus','primary'))+
  `<div class="taskTabs">${P.tasks.map((x,i)=>btn('dy:task:'+i,`<em>${x.kind}</em>${esc(x.title)}`,'',idx===i?'sel':'')).join('')}</div>
  <div class="block dyhead"><div class="apart">${badge('抖音 · 本地核验')}<small>接口未连接　/　V${t.version}</small></div>
  <h2>${esc(t.must)}</h2>${codeLine(t)}
  <div class="dycounts">${[['','本题候选',q.length],['need','待核验 / 评分',need.length],['ready','可内审',ready.length],['stop','已拦截',stop.length]].map(([k,l,n])=>btn('dy:filter:'+k,'<strong>'+n+'</strong><span>'+l+'</span>','',dyFilter===k?'isactive':'')).join('')}</div></div>
  <div class="sectionHead"><h2>候选核验池</h2><div class="actions">${q.length?btn('dy:clear','清空本题','','text')+btn('dy:export','导出核验清单','Download','soft'):btn('dy:sample','试用 5 行样例','Sparkles','tint')}</div></div>
- <div class="dyprivacy">${ico('ShieldCheck',18)}<span>仅存于当前页面内存，刷新或关闭会清空。修改任务前请导出。核验池与模拟组单及客户版隔离。</span></div>
+ <div class="dyprivacy">${ico('ShieldCheck',18)}<span>候选仅在本页。非教学授权编号、期限、用途及撤权标记保留在本浏览器。仅可内审且已获导出许可的行可导出。清空本题不会跨任务撤权。</span></div>
  ${q.length?`<div class="pile topgap">${filtered.slice(dyPage*20,dyPage*20+20).map(({c,i,a})=>`<div class="block dyslot"><div class="apart"><div><b>${esc(c.nick)}</b>　${dyBadge(a)}<small>${dyLabel[c.src]} · ${dyIdLabel[c.kind]} ${esc(c.id)} · ${esc(c.captured)}</small></div>
  ${btn('dy:review:'+i,a.hold?'核对风险':a.ready?'查看依据':'核验资料','ClipboardCheck','soft')}</div>
  <p class="meta">${a.hold?'风险否决，停止提报。':a.score!=null?'内部加权分 '+dyMetric(a.score)+'　·　近 15 条均播 '+dyMetric(a.avg)+'　·　报价 '+money(c.proof.fee)+'　·　预估 CPM '+money(a.cpm):'待补　'+a.miss.join('、')}</p></div>`).join('')||empty('该分组暂时没有记录。',btn('dy:filter:','查看全部'))}</div>
@@ -229,7 +245,7 @@ function dyAssistant(){
  el('#agent').innerHTML=`<div class="aihead"><span class="orb"></span><h2>${assistantName}</h2><div class="spacer"></div>${ib('toggleai','收起助手','PanelRightClose')}</div>
  <div class="aiscroll"><div class="minirow">${badge('本地检查','gray')}${btn('dy:guide','数据边界','ShieldCheck','text')}</div>
  <div class="aiintro"><h3>${q.length?need.length?'还有 '+need.length+' 人待核验':'已完成本题检查':'先看你能取得哪份名单'}</h3>
- <p>${q.length?`${ready.length} 人可交人工复核，${stop.length} 人已拦截。核验通过后可导出内审清单，原型不会向客户发送。`:'有 L3 及以上导出权益，可从星图达人广场筛选。不具备时，直接用已有的历史记录或商务报名表。'}</p>
+ <p>${q.length?`${ready.length} 人可交人工复核，${stop.length} 人已拦截。通过且单独获准导出的记录可生成内审清单，原型不会向客户发送。`:'有 L3 及以上导出权益，可从星图达人广场筛选。不具备时，直接用已有的历史记录或商务报名表。'}</p>
  ${q.length?need.length?btn('dy:review:'+need[0].i,'核验下一位','ScanSearch','tint'):btn('dy:export','导出核验清单','Download','tint'):btn('dy:template','下载导入模板','Download','tint')}</div>
  <div class="aibudget"><h3>${need.length?'缺失项分布':'采集顺序'}</h3>
  ${need.length?order.map(([k,n])=>`<div class="apart dyline"><span>${k}</span><b>${n} 人</b></div>`).join(''):`<p>先核对账号与用途，再看两件独立原作。仅为确有拍摄能力的候选补目标客源地、播放和当期报价。</p>`}</div>
@@ -242,13 +258,13 @@ function dyCSV(rows){
 }
 function dyReport(){
  const t=task();
- return [['项目','任务','任务版本','所需能力','来源','原表行','原始快照日','标识类型','标识（文本）','昵称','内部账号编号','状态','待补项','凭证索引','指标日期','粉丝快照','目标客源地','粉丝占比%','近15条均播','报价（元）','规格','报价有效至','预估CPM','原作A','时间A','原作B','时间B','动作核查','授权索引','档期确认','风险','复核人',...dims,'内部综合分','批次','归属与用途核实','动作已核实','统计口径已核实'],
- ...dyPool().map(c=>{const a=dyAssess(c),v=c.proof;
- return [P.title,t.title,t.version,t.codes[2]+' '+term(t.codes[2]),dyLabel[c.src],c.n,c.captured,dyIdLabel[c.kind],c.id,c.nick,v.bound,a.status,a.miss.join('、'),v.ref,v.at,v.fans,v.region,v.rate,v.metrics&&v.ref&&v.at?a.avg?.toFixed(2):'',v.fee,v.spec,v.until,a.cpm?.toFixed(2),v.first,v.span1,v.second,v.span2,v.action,v.rights,v.available?'已确认':'待核',v.risk==='ban'?'否决':v.risk==='ok'?'已核':'待核',v.owner,...dims.map((_,j)=>v['s'+j]),a.score?.toFixed(2),c.batch,v.checked?'已核实':'待核',v.observed?'已核实':'待核',v.metrics?'已核实':'待核']})]
+ return [['项目','任务','任务版本','所需能力','来源','原表行','原始快照日','标识类型','标识（文本）','昵称','内部账号编号','状态','待补项','凭证索引','指标日期','粉丝快照','目标客源地','粉丝占比%','近15条均播','报价（元）','规格','报价有效至','预估CPM','原作A','时间A','原作B','时间B','动作核查','授权索引','档期确认','风险','复核人',...dims,'内部综合分','批次','归属与用途核实','动作已核实','统计口径已核实','授权有效至','内部导出许可'],
+ ...dyPool().filter(c=>dyAssess(c).canExport).map(c=>{const a=dyAssess(c),v=c.proof;
+ return [P.title,t.title,t.version,t.codes[2]+' '+term(t.codes[2]),dyLabel[c.src],c.n,c.captured,dyIdLabel[c.kind],c.id,c.nick,v.bound,a.status,a.miss.join('、'),v.ref,v.at,v.fans,v.region,v.rate,v.metrics&&v.ref&&v.at?a.avg?.toFixed(2):'',v.fee,v.spec,v.until,a.cpm?.toFixed(2),v.first,v.span1,v.second,v.span2,v.action,v.rights,v.available?'已确认':'待核',v.risk==='ban'?'否决':v.risk==='ok'?'已核':'待核',v.owner,...dims.map((_,j)=>v['s'+j]),a.score?.toFixed(2),c.batch,v.checked?'已核实':'待核',v.observed?'已核实':'待核',v.metrics?'已核实':'待核',v.grantUntil,'已核实']})]
 }
 function dyDownload(example=false){
  const rows=example?[['平台','星图 ID','昵称']]:dyReport();
- if(!example&&rows.length<2)return say('暂无可导出的核验记录。');
+ if(!example&&rows.length<2)return say('没有同时满足内审和导出授权的记录。');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dyCSV(rows)],{type:'text/csv;charset=utf-8'}));a.download=example?productName+'-抖音导入模板.csv':productName+'-抖音内部核验-'+task().uid+'-v'+task().version+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  say('请将标识列以文本格式打开，避免长数字失真。')
 }
@@ -256,6 +272,10 @@ function dyAction(op,arg){
  const i=+arg,pool=dyPool();
  try{
   switch(op){
+  case 'lookup':return overlay('按编号撤销授权',`<form id="dywithdraw">${field('非教学授权编号','grant','')}<p>撤销会清除本浏览器内所有任务及版本中使用该编号的核验记录，并阻止编号复用。无法召回已下载的文件，也不会修改飞书。</p></form>`,btn('close','取消')+submit('dywithdraw','下一步'));
+  case 'withdraw':return dyConfirmWithdrawal(pool[i]?.proof.rights,pool[i]?.src==='demo');
+  case 'revoke':return dyWithdraw(arg,false);
+  case 'revokeDemo':return dyWithdraw(arg,true);
   case 'guide':return dyGuideSheet();
   case 'import':return dyShowImport(arg||'own');
   case 'sample':return dyPrepare(dySample,'demo',dyToday());
@@ -277,6 +297,7 @@ function dyAction(op,arg){
 }
 function dyForm(f,d){
  try{
+  if(f.id==='dywithdraw')return dyConfirmWithdrawal(d.grant,false);
   if(f.id==='dyread'){if(!d.ok)return say('请核对本批资料的使用范围。');return dyPrepare(d.raw,d.src,d.captured)}
   if(f.id==='dymap')return dyAccept(d);
   if(f.id==='dyproof')return dySave(+f.dataset.index,d)
@@ -288,3 +309,36 @@ async function dyFile(input){
  if(f.size>1500000||!/\.(tsv|csv|txt)$/i.test(f.name))return say('请使用 1.5 MB 以内的 UTF-8 CSV 或 TSV。');
  try{const raw=await f.text();dyRead(raw);if(box.isConnected)box.value=raw}catch(e){say(e.message)}
 }
+
+// One grant can be used in several task versions. Purge only matching references.
+function dyConfirmWithdrawal(value,demo) {
+ const id=dyGrants.ref(value);
+ if(!dyGrants.valid(id)) throw Error('编号格式应为 G- 加至少六位字母或数字，含至少一个数字。');
+ return changeConfirm('确认撤销授权',id+' 将在所有引用它的任务和版本中失效，关联核验记录会被移除。此操作不能撤销，已下载文件须另行处理。', 'dy:'+(demo?'revokeDemo':'revoke')+':'+id,'撤销授权');
+}
+function dyWithdraw(id,demo) {
+ const stored=dyGrants.withdraw(id,demo);
+ dySyncGrants();
+ say(stored?'已撤权，所有引用此编号的版本已停止使用。':'仅本页已停用。浏览器未能保存撤权标记，请暂停使用其他页面。');
+}
+function dySyncGrants() {
+ for(const [scope,rows] of dyStore) {
+  const remain=rows.filter(c=>!dyGrants.revoked(c.proof,c.src==='demo'));
+  if(!remain.length) dyStore.delete(scope);
+  else if(remain.length!==rows.length) dyStore.set(scope,remain);
+ }
+ if(page==='connect') {
+  closeLayer();dyPage=0;dyFilter='';render();
+ }
+}
+window.addEventListener?.('storage',e=>{
+ if(e.key===null || (e.key.startsWith(dyGrants.prefix) && (e.key.endsWith('.revoked') || e.newValue==null)))dySyncGrants();
+});
+let dyLastDay=dyToday();
+function dyCheckDay(){
+ const today=dyToday();
+ if(today!==dyLastDay){dyLastDay=today;dySyncGrants()}
+}
+window.addEventListener?.('focus',dyCheckDay);
+window.addEventListener?.('pageshow',e=>{if(e.persisted)dySyncGrants()});
+window.setInterval?.(dyCheckDay,30000);

@@ -124,7 +124,7 @@ document.addEventListener('submit',e=>{
  if(f.id.startsWith('ws'))return workSubmit(f,d);
  if(f.id.startsWith('fs'))return filmSubmit(f,d);
  if(f.id.startsWith('cs'))return collabSubmit(f,d);
- if(['dyread','dymap','dyproof'].includes(f.id))return dyForm(f,d);
+ if(['dyread','dymap','dyproof','dywithdraw'].includes(f.id))return dyForm(f,d);
  if(f.id==='talkbox'){f.reset();return chatCommand(d.say)}
  if(f.id==='filters'){query=d.q.trim();filter=d.st;ceiling=+d.ceiling;minfans=+d.fans;closeLayer();return render()}
  if(f.id==='project'){

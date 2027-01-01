@@ -132,7 +132,7 @@ const tests=()=>{
  const reviewed=dyPool()[0],assess=proof=>dyAssess({...reviewed,proof:{...reviewed.proof,...proof}});
  console.log('Valid sample',dyAssess(reviewed));assert.equal(assess({plays:'100 200'}).score,null);assert.equal(assess({s0:''}).status,'待评分');assert.equal(assess({risk:'ban'}).status,'风险否决');assert.equal(assess({risk:'ban'}).score,null);assert.equal(assess({until:'2023-02-01'}).cpm,null);assert.equal(assess({rate:''}).score,null);assert(assess({rate:'0'}).score>70);assert.equal(assess({second:reviewed.proof.first}).score,null);assert.equal(assess({s0:'0',s1:'0'}).status,'未达 70 分');assert.equal(assess({span1:'00:35-00:09'}).score,null);assert.equal(assess({plays:Array(15).fill('0').join(' ')}).score,null);
  assert.throws(()=>dySave(1,dySampleReview(0)));assert.throws(()=>dySave(1,{first:'abc',second:'abc'}));
- const rep=dyReport();assert.equal(rep.length,3);assert.equal(rep[0].length,rep[1].length);assert.equal(dyRead(dyCSV(rep))[1][8],'00087031');
+ const rep=dyReport();assert.equal(rep.length,2);assert.equal(rep[0].length,rep[1].length);assert.equal(dyRead(dyCSV(rep))[1][8],'00087031');
  hit('dy:filter:ready');assert(el('#canvas').innerHTML.includes('杉杉的假期'));assert(!el('#canvas').innerHTML.includes('周末地图册'));
  hit('dy:task:1');assert.equal(dyPool().length,0);hit('dy:task:0');assert.equal(dyPool().length,2);
  task().version++;assert.equal(dyPool().length,0);task().version--;
@@ -143,7 +143,7 @@ const tests=()=>{
  sub('dyread',{src:'own',raw:risky,ok:'on',captured:dyToday()});
  assert.equal(dyStage.m.kind,'old');assert.equal(dyStage.all[1][2],'福,田');assert.equal(dyClean(dyStage.all,dyStage.m).filter(x=>!x.issue).length,3);assert.throws(()=>dyClean(dyStage.all,{...dyStage.m,platform:-1}));
  sub('dymap',dyStage.m);assert.equal(dyPool().length,3);assert.equal(dyPool()[0].id,'00009873418967839139');assert(!el('#canvas').innerHTML.includes('<em>注入'));assert(el('#canvas').innerHTML.includes('&lt;em&gt;注入'));
- assert(dyCSV(dyReport()).includes("'=1+1"));assert.throws(()=>dyRead('昵称,星图ID,手机号\nAA,001,123'));assert.throws(()=>dyRead('abc'));
+ assert.equal(dyReport().length,1);assert(dyCSV([['=1+1']]).includes("'=1+1"));assert.throws(()=>dyRead('昵称,星图ID,手机号\nAA,001,123'));assert.throws(()=>dyRead('abc'));
  hit('dy:review:0');assert(!el('#layer').innerHTML.includes('填入模拟凭证'));hit('dy:fill:0');assert(!el('#layer').innerHTML.includes('教学案例'));closeLayer();hit('dy:sample');assert.throws(()=>dyAccept(sampleMap));closeLayer();
  go('match');assert(el('#canvas').innerHTML.includes('3 条独立导入记录'));assert.equal(talent.filter(c=>inPool(c.id)).length,12);assert.equal(total(),10700);
  assert.equal(dyMetricCount(''),'未提供');assert.equal(dyMetricCount('0'),'0');assert.equal(dyReach('',150),'不可算');assert.equal(dyReach('0',150),'0%');
@@ -156,7 +156,7 @@ const tests=()=>{
  const downloads=[];
  document.createElement=()=>({click(){downloads.push(this.download)}});
  hit('csv');hit('report');dyDownload(true);dyDownload(false);
- assert.equal(downloads.length,4);assert(downloads.every(n=>n.startsWith('达人绣-')));
+ assert.equal(downloads.length,3);assert(downloads.every(n=>n.startsWith('达人绣-')));
  P.log.push({who:formerWho,time:'09:45',what:'变更预算'});historyView();
  assert(!el('#layer').innerHTML.includes(formerWho));assert(el('#layer').innerHTML.includes('达人绣助手'));
  for(const k of ['header','client','deliver:0','agent','dyassistant','history'])assert(captures[k].includes('达人绣'),k);
@@ -164,5 +164,56 @@ const tests=()=>{
  assert.equal(dyGuess(['\u7693\u6e56记录号','昵称']).kind,'hh');
  console.log('Brand verified in navigation, print, assistant, history and downloads',downloads);
 
+ (function verifyRevocation(){
+ const hit=a=>act(a,{textContent:a});
+ hit('resetok');hit('dy:task:0');
+ const seed=()=>{
+   dyPrepare('平台,抖音ID,抖音昵称\n抖音,0000001,合成一\n抖音,0000002,合成二','own',dyToday());
+   dyAccept(dyStage.m);
+ };
+ seed();
+ const first={...dySampleReview(0),rights:'G-ALPHA001'};
+ const second={...dySampleReview(1),rights:'G-BRAVO002'};
+ const canRead=()=>dyReport().slice(1).map(r=>r[8]);
+ assert.deepEqual(canRead(),[]);
+ for (const patch of [{rights:''},{rights:'已撤回'},{rights:'已过期'},{rights:'待确认'},
+   {grantUntil:''},{grantUntil:'2023-02-01'},{grantUntil:'2099-02-30'},
+   {allowReview:''},{allowReview:'false'},{grantStatus:'pending'},{grantStatus:'revoked'},{checked:''}]) {
+   dySave(0,{...first,...patch});
+   const a=dyAssess(dyPool()[0]);
+   assert.equal(a.score,null);assert.equal(a.cpm,null);assert.equal(a.avg,null);
+   assert.deepEqual(canRead(),[]);
+ }
+ dySave(0,{...first});assert.deepEqual(canRead(),['0000001']);
+ for(const patch of [{rights:'已撤回'},{rights:''},{grantUntil:'2020-03-16'},{grantStatus:'pending'}]){
+   dySave(0,{...first,...patch});
+   assert.deepEqual(canRead(),[]);assert.equal(dyAssess(dyPool()[0]).score,null);
+   dySave(0,{...first});
+ }
+ dySave(1,{...second,allowExport:''});
+ assert.equal(dyList().ready.length,2);
+ assert.deepEqual(canRead(),['0000001']);assert(!dyCSV(dyReport()).includes('合成二'));
+ dySave(1,{...second}); // Disallow upgrading the same grant by ticking a box.
+ assert(!dyAssess(dyPool()[1]).canExport);
+ dySave(1,{...second,rights:'G-DELTA004'});
+ assert.deepEqual(canRead(),['0000001','0000002']);
+ dySave(0,{...first,risk:'ban'});assert.deepEqual(canRead(),['0000002']);
+ dySave(0,{...first});const old=dyPool()[0];
+ task().version++;seed();dySave(0,{...first});dySave(1,{...second,rights:'G-DELTA004'});
+ const stale=dyPool()[0];
+ hit('dy:review:0');assert(el('#layer').innerHTML.includes('撤销这份授权'));
+ hit('dy:withdraw:0');assert(el('#layer').innerHTML.includes('dy:revoke:G-ALPHA001'));
+ hit('dy:revoke:G-ALPHA001');assert.deepEqual(canRead(),['0000002']);
+ assert.equal(dyPool().length,1);assert.equal(dyAssess(stale).score,null);
+ task().version--;assert.equal(dyPool().length,1);assert.deepEqual(canRead(),['0000002']);
+ assert.equal(dyAssess(old).score,null);assert(!JSON.stringify([...dyStore.values()]).includes('合成一'));
+ hit('dy:empty');seed();assert.throws(()=>dySave(0,{...first,rights:' g-alpha001 '}),/已撤权/);
+ assert.equal(dyGrants.blockReason({...first},false,dyToday()),'已撤权');
+ assert.deepEqual(canRead(),[]);
+ dySave(1,{...second,rights:'G-DELTA004'});
+ hit('dy:lookup');dyForm({id:'dywithdraw'},{grant:'G-DELTA004'});hit('dy:revoke:G-DELTA004');
+ assert.deepEqual(canRead(),[]);assert.equal(dyGrants.register({...first},false,dyToday()),false);
+ console.log('PASS authorization: unknown, invalid, expired, separate permissions, mixed exports, revocation, stale objects, versions, re-import');
+})();
 };
 new Function('document','window','localStorage','matchMedia','FormData','assert','captures','listeners','setTimeout',sources+'\n;('+tests.toString()+')();')(document,window,localStorage,()=>({matches:false}),mockForm,assert,captures,listeners,()=>{});

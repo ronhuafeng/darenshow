@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const load=new Function('localStorage',require('node:fs').readFileSync('dist/grants.js','utf8')+'\nreturn dyGrants;');
+const records=new Map();
+const storage={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+const a=load(storage),b=load(storage);
+const day='2027-01-01',tomorrow='2027-01-02';
+const p={rights:'G-AB0001',grantStatus:'active',grantUntil:day,allowReview:'on',allowExport:'on',checked:'on'};
+assert(a.register(p,false,day));assert(!b.blockReason(p,false,day));
+assert(b.blockReason(p,false,tomorrow));assert(!b.register({...p,grantUntil:tomorrow},false,day));
+assert(a.withdraw('g-ab0001',false));
+assert(b.revoked(p,false));assert(load(storage).revoked(p,false));
+assert(!b.register(p,false,day));assert(b.register(p,true,day));
+assert(!load({getItem(){throw Error()}}).register(p,false,day));
+assert(load({getItem:()=>''}).blockReason(p,false,day));
+console.log('PASS shared storage: separate contexts, reload, date rollover, missing storage and demo isolation');
