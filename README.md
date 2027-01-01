@@ -28,14 +28,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 ## 回归测试
 
-使用 Node.js 20 或更高版本，在仓库根目录运行以下命令。
+使用 Node.js 26 或更高版本，在仓库根目录运行以下命令。CI 运行同一条命令，开发约定见 [AGENTS.md](AGENTS.md)。
 
 ```sh
-node tests/prototype.cjs
-node tests/grants.cjs
-node tests/govern.cjs
-node tests/review.cjs
-node tests/enrich.cjs
+node --test tests/*.cjs
 ```
 
 测试使用模拟 DOM 执行业务逻辑，覆盖寻人、任务调度、视频线索、客户提报、数据隔离、CSV 校验与导出。浏览器内的视频解码和平台联调需单独验证。
