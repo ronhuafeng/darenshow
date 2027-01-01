@@ -35,6 +35,7 @@ node tests/prototype.cjs
 node tests/grants.cjs
 node tests/govern.cjs
 node tests/review.cjs
+node tests/enrich.cjs
 ```
 
 测试使用模拟 DOM 执行业务逻辑，覆盖寻人、任务调度、视频线索、客户提报、数据隔离、CSV 校验与导出。浏览器内的视频解码和平台联调需单独验证。
@@ -55,3 +56,9 @@ node scripts/review.cjs 2027-01-01 < ../review.json > ../review.html
 ## 生产化计划
 
 详见 [实施方案 PDF](docs/implementation-plan.pdf) 和 [项目 Issues](https://github.com/ronhuafeng/darenshow/issues)。首轮验证即兴接话、亲子引导、路线实测三类任务，先确认数据权限与原作可得性，再评估识别质量和人工工时。
+
+## 优先复询
+
+[91 条记录的核查口径、实测汇总及重跑方法](docs/followup-91.md) · [离线处理脚本](scripts/enrich.cjs)
+
+按已冻结的内部编号解析档案历史、复算粉丝层级、比较价格口径并生成复询问题。候选题材须人工复核。私有输入、名单与生成的核查页不得提交。

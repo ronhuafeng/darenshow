@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>达人绣 · 优先复询工作台</title>
+<style>
+:root{--ink:#173832;--muted:#56746a;--line:#d8e4dd;--forest:#084b3f;--pale:#ecf6f0;--amber:#95501b}
+*{box-sizing:border-box}body{background:#f2f5f2;color:var(--ink);font:14px/1.65 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;margin:0}main{margin:auto;max-width:1420px;padding:24px 3vw}header{color:white;background:#104438;border-radius:18px;padding:22px 28px}header b{color:#c9f288;letter-spacing:2px}header small{float:right;color:#e0eae6}h1{font-size:26px;margin:8px 0}p,h2,h3{margin:0}header p{color:#deede6}button,select,input{font:inherit;color:inherit;background:white;border:1px solid var(--line);border-radius:9px;padding:8px 12px;max-width:100%}button,select{cursor:pointer}button:hover,button:focus-visible,button.on{border-color:#348871;background:#e0f1e5}button:disabled{opacity:.55;cursor:default}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.metrics button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:13px 16px}.metrics strong{font-size:23px}.metrics button:nth-child(2) strong,.alert{color:var(--amber)}
+.filters,.foot,.between{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.filters{margin:16px 0}.filters input{width:200px}.split{display:grid;grid-template-columns:1.15fr 1fr;align-items:start;gap:16px}.panel{min-width:0;background:white;border-radius:14px;border:1px solid var(--line);overflow:hidden}.between{justify-content:space-between}.cap{padding:14px 18px;border-bottom:1px solid var(--line)}small,.muted{color:var(--muted);font-size:13px}h2{font-size:17px}h3{font-size:14px;margin:15px 0 6px;color:var(--forest)}.list button,.cols{display:grid;grid-template-columns:1.2fr 1fr 1.2fr .6fr;gap:5px;align-items:center;text-align:left;width:100%;border:0;border-radius:0;border-bottom:1px solid #e6eee9;padding:11px 15px;font-size:13px}.list button.on{box-shadow:inset 4px 0 #21795f}.cols{font-size:12px;background:#f4f7f5;color:var(--muted)}.list button span{overflow-wrap:anywhere}.foot{padding:10px 15px;justify-content:center}.foot button{padding:4px 10px}.item{padding:18px 22px}.facts{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}.facts div{border-top:1px solid #ebf0ed;padding-top:5px;overflow-wrap:anywhere}.facts small{display:block;font-size:12px}.ask,.warn{padding:10px 13px;border-radius:8px;background:var(--pale);margin:7px 0}.warn{color:var(--amber);background:#fff3e3}label{display:block;margin:6px 0;cursor:pointer}input[type=checkbox]{accent-color:#11614d;width:16px;height:16px;vertical-align:middle;margin:0 8px 0 0}aside,details{padding:14px 18px;color:#45645a}details{background:white;margin-top:14px;border-radius:12px}summary{cursor:pointer;font-weight:bold}details p{margin-top:6px}#storage{margin-top:10px}#review{overflow-wrap:anywhere}
+@media(max-width:950px){.split{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.metrics button{padding:9px}.list{max-height:330px;overflow:auto}.item{padding:14px}main{padding:12px}.cols,.list button{font-size:12px;padding:10px 7px}.filters>*{flex:1 1 40%}header{padding:15px}header small{float:none;display:block}h1{font-size:22px}}
+</style></head><body><main>
+<header><small id="time"></small><b>达人绣　/　内部核查</b><h1>优先复询工作台</h1><p>选一条记录查看历史依据和复询问题。用达人编号回查飞书原档。未核实用途前，请勿评分、送模或对外提报。</p></header>
+<section class="metrics" id="metrics"></section>
+<div class="filters"><input id="q" placeholder="编号、线索或疑点" type="search" aria-label="查找"><select id="price" aria-label="价格口径"></select><select id="kind" aria-label="样片追问"></select><select id="progress" aria-label="复核进度"></select><button id="reset">重置筛选</button></div>
+<div class="split"><section class="panel"><div class="cap between"><h2>核查清单</h2><small id="count"></small></div>
+<div class="cols"><span>内部编号</span><span>样片追问</span><span>价格口径</span><span>复核</span></div>
+<div class="list" id="list"></div><div class="foot"><button id="prev">上一页</button><span id="pages"></span><button id="next">下一页</button></div></section>
+<section class="panel item" id="review" aria-live="polite"></section></div>
+<details open><summary>怎么使用这些结果</summary>
+<p>来源为飞书达人库历史快照。项目数、出现次数、来源文件数和首末日期来自迁移备注，不等于签约、下单或发布。地域栏只检查 IP 文本能否使用，不推断受众和拍摄地。</p>
+<p>按 5,000 元试点预算对照两种历史价格。双价跨预算表示一项在预算内、另一项高于预算。价格不代表当前承诺，重新确认视频时长、制作、差旅、税费、投流与素材使用费用。</p>
+<p>题材是根据原始类型提出的候选值。样片追问用于核实能力，不代表已经具备。只在受控系统记录凭证。此页仅在本机保存勾选进度，不写回飞书，也不改变任何使用权限。</p></details>
+<p class="muted" id="storage"></p></main>
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id), make=(tag,t='')=>{const e=document.createElement(tag);e.textContent=t;return e};
+const {rows,asOf}=JSON.parse($('payload').textContent);
+const order=['双价跨预算','仅星图参考','仅历史成交','双价在预算内'];
+rows.sort((a,b)=>Number(!order.includes(b.pricing))-Number(!order.includes(a.pricing))||order.indexOf(a.pricing)-order.indexOf(b.pricing)||b.warnings.length-a.warnings.length||a.key.localeCompare(b.key,'zh-CN',{numeric:true}));
+const todo=['账号主体和可用联系渠道','当前报价、规格与费用有效期','拍摄地、拍摄日及发布档期','两件独立原作及实际创作角色','近 15 条有效播放与客源地凭证','分用途授权、处理方、期限和撤回方式'];
+const filters=[['全部记录',r=>true],['双价跨预算',r=>r.pricing==='双价跨预算'],['可提议题材',r=>r.clues.length>0],['档案疑点',r=>r.warnings.length>0]];
+const stateKey='drx-followup-v1-'+asOf;
+let flags={},focusKey='',page=0,mode=0,limit=12;
+const warn=()=>$('storage').textContent='本机存储不可用。本次勾选只在当前页面有效。';
+try{flags=JSON.parse(localStorage.getItem(stateKey)||'{}')||{};$('storage').textContent='复核项勾选表示已人工查看该项。只在当前浏览器保存内部编号及勾选状态。';}catch{warn()}
+const checks=r=>todo.map((_,i)=>flags[r.key]?.[i]===true);
+const done=r=>checks(r).filter(Boolean).length;
+$('time').textContent='数据核查日　'+asOf;
+for(const [id,title,opts] of [['price','全部价格口径',rows.map(r=>r.pricing)],['kind','全部样片追问',rows.map(r=>r.ask)],['progress','全部进度',['未开始','复核中','已看完']]]){
+ for(const t of [title,...new Set(opts)])$(id).append(make('option',t));
+ $(id).onchange=resetPage
+}
+function resetPage(){focusKey='';page=0;draw()}
+function clearInputs(){$('q').value='';for(const id of ['price','kind','progress'])$(id).selectedIndex=0}
+$('reset').onclick=()=>{mode=0;clearInputs();resetPage()};
+$('q').oninput=resetPage;
+$('prev').onclick=()=>{page--;focusKey='';draw()};$('next').onclick=()=>{page++;focusKey='';draw()};
+function draw(){
+ $('metrics').replaceChildren();
+ filters.forEach(([label,accept],i)=>{
+  const b=make('button',label);b.append(make('strong',rows.filter(accept).length));b.className=mode===i?'on':'';b.setAttribute('aria-pressed',String(i===mode));
+  b.onclick=()=>{mode=i;clearInputs();resetPage()};$('metrics').append(b)
+ });
+ const query=$('q').value.trim().toLowerCase();
+ const visible=rows.filter(r=>filters[mode][1](r)&&(!$('price').selectedIndex||$('price').value===r.pricing)&&(!$('kind').selectedIndex||$('kind').value===r.ask)&&(!$('progress').selectedIndex||$('progress').selectedIndex===(done(r)===0?1:done(r)===todo.length?3:2))&&[r.key,r.evidence,r.clues,r.warnings,r.ask,r.location,r.tier].join(' ').toLowerCase().includes(query));
+ const pages=Math.max(1,Math.ceil(visible.length/limit));page=Math.max(0,Math.min(page,pages-1));
+ const sub=visible.slice(page*limit,(page+1)*limit);if(!sub.some(r=>r.key===focusKey))focusKey=sub[0]?.key||'';
+ $('list').replaceChildren();$('review').replaceChildren();
+ $('count').textContent='筛选 '+visible.length+' / '+rows.length;
+ $('pages').textContent=(page+1)+' / '+pages;$('prev').disabled=!page;$('next').disabled=page===pages-1;
+ if(!sub.length){$('review').append(make('p','当前没有匹配记录，请调整筛选。'));return}
+ for(const r of sub){
+  const b=make('button');b.className=r.key===focusKey?'on':'';
+  b.append(make('strong',r.key),make('span',r.ask),make('span',r.pricing),make('span',done(r)+'/'+todo.length));
+  b.onclick=()=>{focusKey=r.key;draw();if(window.innerWidth<=950)$('review').scrollIntoView({block:'start'})};$('list').append(b)
+ }
+ show(sub.find(r=>r.key===focusKey))
+}
+function show(r){
+ const e=$('review');
+ const add=(t,s,cls='')=>{const a=make(t,s);a.className=cls;e.append(a);return a};
+ add('h2',r.key+'　·　'+r.ask);add('small','权限未验证　/　原表只读　/　人工复核 '+done(r)+' 项');
+ if(r.warnings.length)add('div',r.warnings.join('。'),'warn');
+ add('h3','01　档案摘录与字段核对');
+ const facts=add('div','','facts');
+ for(const [k,v] of [
+  ['首次至最近出现',r.first?r.first+' 至 '+r.last:'日期待核'],['距最近出现',r.age===null?'待核':r.age+' 天'],
+  ['备注计数（出现 / 项目 / 文件）',r.mentions?[r.mentions,r.projects,r.files].join(' / '):'待核'],['结算记录关联',r.hasOrder?'有记录待核':'未见关联'],
+  ['粉丝层级（历史）',r.tier+' · '+r.tierCheck],['IP 驻地字段',r.location],
+  ['历史价格对照',r.pricing+' · '+r.relationship],['原始题材词命中',r.evidence.join('、')||'无']]){
+  const a=make('div');a.append(make('small',k),make('span',v));facts.append(a)
+ }
+ add('h3','02　题材和复询建议');
+ add('p','候选标签　'+(r.clues.join('、')||'证据不足，先核题材'));
+ add('div',r.priceAsk+' '+r.prompts,'ask');
+ add('small','缺项　'+(r.manual.join('、')||'请核实时效性'));
+ add('h3','03　人工复核记录');
+ todo.forEach((t,i)=>{const label=make('label'),box=make('input');box.type='checkbox';box.checked=checks(r)[i];label.append(box,make('span',t));e.append(label);
+ box.onchange=()=>{const next=checks(r);next[i]=box.checked;flags[r.key]=next;try{localStorage.setItem(stateKey,JSON.stringify(flags))}catch{warn()}draw()}})
+}
+draw()
+</script></body></html>
