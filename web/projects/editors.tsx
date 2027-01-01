@@ -43,6 +43,8 @@ import {
   getState,
   project,
   say,
+  canUndo,
+  serverMode,
   switchProject,
   undo,
 } from '../state/studio.ts';
@@ -531,7 +533,7 @@ export function FreeformSheet({
       fields: (
         <>
           <small>
-            此处为模拟名单复盘，数据会保存在本机。仅填示例编号。真实项目请在获准系统中按客户、任务、订单和作品核验。
+            此处为模拟名单复盘，数据会随项目保存。仅填示例编号。真实项目请在获准系统中按客户、任务、订单和作品核验。
           </small>
           <Field
             label="作品号或报告索引"
@@ -628,13 +630,15 @@ export function HistorySheet() {
     <Sheet
       title="操作记录"
       foot={
-        <Button disabled={!getState().undo.length} onClick={undo}>
+        <Button disabled={!canUndo(getState())} onClick={undo}>
           撤销上一步
         </Button>
       }
     >
       <p className="meta">
-        当前项目 · 本机保存 · 最多可撤销本次会话的 24 次修改。
+        {serverMode
+          ? '当前项目 · 所有成员的改动都在这里 · 可撤销你自己最近的修改。'
+          : '当前项目 · 本机保存 · 最多可撤销本次会话的 24 次修改。'}
       </p>
       {log.map((x, i) => (
         <div key={i} className="historyitem">

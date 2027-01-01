@@ -3,8 +3,14 @@ import type { Shoot } from '../../src/domain/catalog.ts';
 import type { Standing } from '../../src/domain/eligibility.ts';
 import { createGrants } from '../../src/domain/grants.ts';
 import type { IntakeRow, Mapping, Origin } from '../../src/domain/intake.ts';
-import { type JobStatus, patrol } from '../../src/domain/jobs.ts';
+import type { JobStatus } from '../../src/domain/jobs.ts';
 import type { Lineup } from '../../src/domain/lineup.ts';
+import { perform, type Role } from '../../src/operations/define.ts';
+import {
+  type InputOf,
+  operation,
+  type OperationName,
+} from '../../src/operations/index.ts';
 import {
   demoProject,
   type Job,
@@ -54,7 +60,7 @@ export type ClipVerdict = 'yes' | 'need' | 'no';
 /** 当前打开的弹窗，一次只有一个。 */
 export type Sheet =
   | { kind: 'job'; id: number }
-  | { kind: 'huntPlan'; job: Job }
+  | { kind: 'huntPlan'; job: Job; run: () => void }
   | { kind: 'permissions' }
   | { kind: 'more' }
   | { kind: 'creator'; id: number; part: number }
@@ -84,6 +90,7 @@ export type Sheet =
   | { kind: 'clip' }
   | { kind: 'clipReview'; verdict: ClipVerdict; from: string; to: string }
   | { kind: 'roles' }
+  | { kind: 'account' }
   | { kind: 'profile'; id: number; index: number; tab: number }
   | { kind: 'diagnose'; text: string }
   | { kind: 'plans'; strategy: number; cap: number; omit: number | null }
@@ -153,6 +160,7 @@ export interface Reel {
   job: number;
 }
 export interface IntakeStage {
+  raw: string;
   src: Origin;
   captured: string;
   table: string[][];
@@ -160,6 +168,39 @@ export interface IntakeStage {
   mapping: Mapping;
 }
 export type IntakeFilter = '' | 'need' | 'ready' | 'stop';
+
+export interface Remote {
+  user: { id: number; name: string };
+  organization: { id: number; name: string };
+  organizations: { id: number; name: string }[];
+  role: Role;
+  /** 各项目的当前版本，保存时用来发现别人刚改过。 */
+  versions: Record<number, number>;
+  undoable: Record<number, boolean>;
+  /** 与服务端的实时连接断开了。 */
+  offline: boolean;
+  agent: RemoteAgent;
+}
+export interface RemoteAgent {
+  /** 可用的模型，没有配置 pi 时为空。 */
+  model: string;
+  running: boolean;
+  /** 正在做的事，例如正在查哪项资料。 */
+  doing: string;
+  /** 还没说完的一段话。 */
+  partial: string;
+  messages: {
+    id: number;
+    role: 'user' | 'assistant' | 'error';
+    text: string;
+  }[];
+  proposals: {
+    id: number;
+    title: string;
+    lines: string[];
+    version: number;
+  }[];
+}
 
 export interface State {
   projects: Project[];
@@ -186,6 +227,10 @@ export interface State {
   intake: Record<string, IntakeRow[]>;
   intakeStage: IntakeStage | null;
   intakeView: { filter: IntakeFilter; page: number };
+  /** 服务端模式下的登录信息和版本，演示模式为 null。 */
+  remote: Remote | null;
+  /** 还不能打开项目的原因，null 表示可以。演示模式始终为 null。 */
+  gate: null | 'checking' | 'login' | 'unreachable' | 'empty';
 }
 
 /** 切换项目时清掉的临时状态。 */
@@ -206,9 +251,16 @@ const freshWorkspace = {
   intakeView: { filter: '', page: 0 },
 } satisfies Partial<State>;
 
+/** 由服务端提供的页面带有这个标记，此时不读写浏览器里的演示项目。 */
+export const serverMode =
+  globalThis.document
+    ?.querySelector('meta[name=darenshow-mode]')
+    ?.getAttribute('content') === 'server';
+
 const STORE_KEY = 'darenxiu-studio-2027-v3';
 
 function load(): { projects: Project[]; focus: number } {
+  if (serverMode) return { projects: [], focus: 0 };
   try {
     const stored = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as {
       projects?: Parameters<typeof migrate>[0][];
@@ -231,6 +283,8 @@ let state: State = {
   agentOpen: false,
   tagGroup: 'P',
   intake: {},
+  remote: null,
+  gate: serverMode ? 'checking' : null,
 };
 const listeners = new Set<() => void>();
 
@@ -239,16 +293,20 @@ export function update(patch: Partial<State>): void {
   state = { ...state, ...patch };
   for (const listener of listeners) listener();
 }
-const subscribe = (listener: () => void) => {
+export const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
 export const useStudio = (): State => useSyncExternalStore(subscribe, getState);
 
-export const grants = createGrants({
+export let grants = createGrants({
   getItem: (k) => localStorage.getItem(k),
   setItem: (k, v) => localStorage.setItem(k, v),
 });
+/** 服务端模式下授权以服务端记录为准，浏览器只拿来显示。 */
+export const showGrants = (next: typeof grants): void => {
+  grants = next;
+};
 
 export function projectOf(s: State): Project {
   const p = s.projects[s.focus];
@@ -278,6 +336,7 @@ export const confirmFirst = (
 ): void => openSheet({ kind: 'confirm', title, text, label, run });
 
 function save(): boolean {
+  if (backend) return true;
   try {
     const { projects, focus } = state;
     localStorage.setItem(STORE_KEY, JSON.stringify({ projects, focus }));
@@ -289,7 +348,7 @@ function save(): boolean {
 const replaceProject = (next: Project): Project[] =>
   state.projects.map((p, i) => (i === state.focus ? next : p));
 
-/** 不进撤销记录的修改，例如后台任务推进。 */
+/** 不进撤销记录的修改，只用于演示模式的任务推进。 */
 export function change(edit: (p: Project) => void): void {
   const next = structuredClone(project());
   edit(next);
@@ -297,46 +356,92 @@ export function change(edit: (p: Project) => void): void {
   save();
 }
 
-/** 一次可撤销的修改：记录、巡检、保存，并关闭当前弹窗。 */
-export function commit(
-  message: string,
-  edit: (p: Project) => void,
-  { who, view }: { who?: string; view?: Partial<State> } = {},
+/** 服务端模式下由 remote.ts 接管，演示模式为 null。 */
+export interface Backend {
+  act: (name: OperationName, input: unknown) => Promise<string>;
+  undo: () => Promise<string>;
+  intake: (action: string, body: unknown) => Promise<string>;
+  create: (brief: unknown, templates: number[]) => Promise<void>;
+  open: (index: number) => void;
+}
+let backend: Backend | null = null;
+export const connect = (next: Backend): void => {
+  backend = next;
+};
+export const connected = (): Backend | null => backend;
+
+interface Follow {
+  /** 成功后同时更新的界面状态。 */
+  view?: Partial<State>;
+  /** 成功后接着做的事，例如打开下一张弹窗。 */
+  after?: () => void;
+}
+const succeed = (message: string, { view, after }: Follow): void => {
+  update({ pending: null, sheet: null, intakeStage: null, ...view });
+  say(message, true);
+  after?.();
+};
+export const explain = (e: unknown): void =>
+  say(e instanceof Error ? e.message : '没有完成，请重试。');
+
+/** 执行一项操作。条件不满足时说明原因，什么都不改。 */
+export function act<N extends OperationName>(
+  name: N,
+  input: InputOf<N>,
+  follow: Follow = {},
 ): void {
+  if (backend) {
+    backend
+      .act(name, input)
+      .then((message) => succeed(message, follow), explain);
+    return;
+  }
   const before = project();
-  const next = structuredClone(before);
-  edit(next);
-  record(next, message, who);
-  patrol(next);
-  update({
-    projects: replaceProject(next),
-    undo: [...state.undo, before].slice(-24),
-    pending: null,
-    sheet: null,
-    intakeStage: null,
-    ...view,
-  });
-  const saved = save();
-  say(saved ? message : '浏览器存储受限，本次修改仅在当前页面生效。', saved);
+  try {
+    const { project: next, message } = perform(
+      operation(name),
+      before,
+      input,
+      'Feng',
+    );
+    update({
+      projects: replaceProject(next),
+      undo: [...state.undo, before].slice(-24),
+    });
+    const saved = save();
+    succeed(message, follow);
+    if (!saved) say('浏览器存储受限，本次修改仅在当前页面生效。');
+  } catch (e) {
+    explain(e);
+  }
 }
 
+const afterUndo = (message: string): void => {
+  update({
+    chat: [],
+    pending: null,
+    idx: Math.min(project().tasks.length - 1, state.idx),
+    filters: noFilters,
+    pair: [],
+    sheet: null,
+  });
+  say(message);
+};
+export const canUndo = (s: State): boolean =>
+  s.remote ? !!s.remote.undoable[projectOf(s).id] : s.undo.length > 0;
 export function undo(): void {
+  if (!canUndo(state)) return say('当前没有可撤销的操作');
+  if (backend) return void backend.undo().then(afterUndo, explain);
   const previous = state.undo.at(-1);
-  if (!previous) return say('当前没有可撤销的操作');
+  if (!previous) return;
   const next = structuredClone(previous);
   record(next, '撤销上次修改');
   update({
     projects: replaceProject(next),
     undo: state.undo.slice(0, -1),
-    chat: [],
-    pending: null,
-    idx: Math.min(next.tasks.length - 1, state.idx),
-    filters: noFilters,
-    pair: [],
-    sheet: null,
   });
   save();
-  say('已恢复上一个版本');
+  afterUndo('已恢复上一个版本');
 }
 
 export function go(page: Page, idx = state.idx): void {
@@ -359,6 +464,7 @@ export function switchProject(focus: number): void {
   update({ ...freshWorkspace, focus });
   save();
   go('hub', 0);
+  backend?.open(focus);
 }
 export function addProject(p: Project): void {
   update({ projects: [...state.projects, p] });

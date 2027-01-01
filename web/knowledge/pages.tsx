@@ -22,6 +22,7 @@ import {
   projectOf,
   update,
   useStudio,
+  serverMode,
 } from '../state/studio.ts';
 
 export function Memories() {
@@ -40,7 +41,11 @@ export function Memories() {
     <>
       <Heading
         title="组织记忆"
-        note="汇总本浏览器内的项目经验。复用前请核对场景、权限和时效。"
+        note={
+          (serverMode
+            ? '汇总你参与的项目经验。'
+            : '汇总本浏览器内的项目经验。') + '复用前请核对场景、权限和时效。'
+        }
       >
         <Button kind="primary" onClick={add}>
           添加经验

@@ -51,6 +51,7 @@ import { HuntPlanSheet } from '../tasks/hunt.tsx';
 import { JobSheet } from '../tasks/job-sheet.tsx';
 import { PermissionsSheet } from '../tasks/ledger.tsx';
 
+import { AccountSheet } from './account.tsx';
 import { MoreSheet } from './navigation.tsx';
 
 /** 每种弹窗对应的组件。key 让换了对象的表单重新开始填写。 */
@@ -59,7 +60,7 @@ export function OpenSheet({ sheet: x }: { sheet: SheetState }) {
     case 'job':
       return <JobSheet key={x.id} id={x.id} />;
     case 'huntPlan':
-      return <HuntPlanSheet job={x.job} />;
+      return <HuntPlanSheet job={x.job} run={x.run} />;
     case 'permissions':
       return <PermissionsSheet />;
     case 'more':
@@ -137,6 +138,8 @@ export function OpenSheet({ sheet: x }: { sheet: SheetState }) {
           to={x.to}
         />
       );
+    case 'account':
+      return <AccountSheet />;
     case 'roles':
       return <RolesSheet />;
     case 'profile':

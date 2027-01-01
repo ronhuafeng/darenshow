@@ -15,6 +15,7 @@ import {
   projectOf,
   resetDemo,
   useStudio,
+  serverMode,
 } from '../state/studio.ts';
 
 export function Ledger() {
@@ -30,7 +31,11 @@ export function Ledger() {
       partners ? '已开启' : '已停用',
     ],
     ['达人自荐', '人工核实后可用于本项目召回', '待审核 ' + pending],
-    ['抖音 / 星图', '仅核验手动导入的数据，刷新即清除', '未联网'],
+    [
+      '抖音 / 星图',
+      serverMode ? '仅核验手动导入的数据' : '仅核验手动导入的数据，刷新即清除',
+      '未联网',
+    ],
   ];
   return (
     <>
@@ -64,7 +69,7 @@ export function Ledger() {
         >
           <div className="apart">
             <h2>取数控制</h2>
-            <Badge>本地演示</Badge>
+            <Badge>模拟费用</Badge>
           </div>
           <div className="apart">
             <small>已使用 {money(used)}</small>
@@ -117,7 +122,7 @@ export function Ledger() {
         {!charges.length && <Empty>还没有记录</Empty>}
       </div>
       <small className="fineprint">
-        授权仅在本机原型内生效。已登记的线索保留在项目中。不会抓取平台数据、向外部服务发送素材或实际结算。
+        已登记的线索保留在项目中。不会抓取平台数据、向外部服务发送素材或实际结算。
       </small>
     </>
   );
@@ -137,19 +142,21 @@ export function PermissionsSheet() {
       size="compact"
       foot={
         <>
-          <Button
-            kind="danger"
-            onClick={() =>
-              confirmFirst(
-                '重置示例项目',
-                '仅替换鲁源村初始示例。你新建的其他项目会保留。',
-                '确认',
-                resetDemo,
-              )
-            }
-          >
-            重置示例
-          </Button>
+          {!serverMode && (
+            <Button
+              kind="danger"
+              onClick={() =>
+                confirmFirst(
+                  '重置示例项目',
+                  '仅替换鲁源村初始示例。你新建的其他项目会保留。',
+                  '确认',
+                  resetDemo,
+                )
+              }
+            >
+              重置示例
+            </Button>
+          )}
           <Button kind="primary" onClick={closeSheet}>
             完成
           </Button>
@@ -175,8 +182,10 @@ export function PermissionsSheet() {
         超额、证据核准、客户提案均由人决定。不会自动联络、付款或写回平台。
       </div>
       <small>
-        示例与操作记录只保存在本机浏览器。Ctrl / ⌘ + K 打开助手，Ctrl / ⌘ + Z
-        撤销上一步。
+        {serverMode
+          ? '授权等级由管理员设置，对所有成员和外部助手生效。'
+          : '示例与操作记录只保存在本机浏览器。'}
+        Ctrl / ⌘ + K 打开助手，Ctrl / ⌘ + Z 撤销上一步。
       </small>
     </Sheet>
   );

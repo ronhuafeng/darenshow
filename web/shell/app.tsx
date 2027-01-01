@@ -13,6 +13,7 @@ import { Button } from '../shared/elements.tsx';
 import { watchGrants } from '../state/intake.ts';
 import { hasRunning, tick, TICK_MS } from '../state/jobs.ts';
 import {
+  canUndo,
   getState,
   go,
   openAgent,
@@ -20,6 +21,7 @@ import {
   type Page,
   pageNames,
   projectOf,
+  serverMode,
   undo,
   update,
   useStudio,
@@ -57,8 +59,9 @@ const footPages: [Page, string][] = [
 ];
 
 /** 浮在弹窗之上。指针或焦点在上面时不消失。 */
-function Toast() {
-  const { toast, undo: steps } = useStudio();
+export function Toast() {
+  const s = useStudio();
+  const { toast } = s;
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const hideSoon = () => {
@@ -85,7 +88,7 @@ function Toast() {
       onBlur={hideSoon}
     >
       {toast?.text}
-      {toast?.undoable && steps.length > 0 && (
+      {toast?.undoable && s.projects.length > 0 && canUndo(s) && (
         <button type="button" onClick={undo}>
           撤销
         </button>
@@ -138,9 +141,9 @@ export function App() {
       stop();
     };
   }, []);
-  // 任务只在页面可见时推进。
+  // 演示模式由页面推进任务，且只在可见时；服务端模式由后台推进。
   useEffect(() => {
-    if (!running) return;
+    if (!running || serverMode) return;
     const timer = setInterval(() => {
       if (!document.hidden) tick();
     }, TICK_MS);
@@ -176,14 +179,18 @@ export function App() {
           >
             <b>{p.title}</b> <span aria-hidden>▾</span>
           </button>
-          <small>交互原型，达人均为虚构</small>
+          <small role={s.remote?.offline ? 'status' : undefined}>
+            {s.remote?.offline
+              ? '连接断开，正在重连。看到的可能不是最新内容'
+              : '交互原型，达人均为虚构'}
+          </small>
           <span className="spacer" />
           <Button
             kind="text"
             className="desk"
             onClick={() => openSheet({ kind: 'roles' })}
           >
-            切换视角
+            {serverMode ? '预览视角' : '切换视角'}
           </Button>
           <Button
             kind="text"
@@ -195,7 +202,7 @@ export function App() {
           <Button
             kind="text"
             title="撤销上一步，Ctrl 或 ⌘ 加 Z"
-            disabled={!s.undo.length}
+            disabled={!canUndo(s)}
             onClick={undo}
           >
             撤销

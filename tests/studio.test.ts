@@ -44,7 +44,7 @@ import {
   replaceHits,
   saveLedger,
   searchExamples,
-  startJob,
+  startHunt,
   stopJob,
   targetFor,
   tick,
@@ -102,7 +102,7 @@ const confirm = () => {
 };
 const lastReply = () => getState().chat.at(-1)?.text ?? '';
 const hunt = (d: Partial<HuntForm>) => {
-  const j = draftJob({
+  const form: HuntForm = {
     goal: '反过来教爸妈',
     target: '0',
     city: '',
@@ -111,10 +111,11 @@ const hunt = (d: Partial<HuntForm>) => {
     source: 'mix',
     cap: '6',
     ...d,
-  });
-  assert(j);
-  startJob(j);
-  return j.id;
+  };
+  const { next } = project().studio;
+  startHunt(form);
+  assert.equal(project().studio.next, next + 1);
+  return next;
 };
 const deal = (stage: string, proposal: string, apply = false) => ({
   stage,

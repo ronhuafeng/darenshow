@@ -9,6 +9,7 @@ import {
   type Page,
   pageNames,
   project,
+  useStudio,
 } from '../state/studio.ts';
 import { slugs } from './address.ts';
 
@@ -50,16 +51,28 @@ export const NavGroups = ({ p, page }: { p: Project; page: Page }) =>
       ))}
     </div>
   ));
-export const Level = ({ p }: { p: Project }) => (
-  <button
-    type="button"
-    className="plain level"
-    onClick={() => openSheet({ kind: 'permissions' })}
-  >
-    <b>Feng</b>
-    <small>{levelText(p)}</small>
-  </button>
-);
+export function Level({ p }: { p: Project }) {
+  const { remote } = useStudio();
+  return (
+    <div className="level">
+      <button
+        type="button"
+        className="plain"
+        onClick={() => openSheet({ kind: remote ? 'account' : 'permissions' })}
+      >
+        <b>{remote?.user.name ?? 'Feng'}</b>
+        {remote && <small>{remote.organization.name}</small>}
+      </button>
+      <button
+        type="button"
+        className="plain"
+        onClick={() => openSheet({ kind: 'permissions' })}
+      >
+        <small>{levelText(p)}</small>
+      </button>
+    </div>
+  );
+}
 
 /** 手机上放不进底部的页面和操作。 */
 export function MoreSheet() {

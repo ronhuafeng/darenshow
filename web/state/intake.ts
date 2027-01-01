@@ -1,27 +1,31 @@
 import { toCSV, parseTable } from '../../src/domain/csv.ts';
-import { type Cell, clockTime, PRODUCT } from '../../src/domain/format.ts';
+import { type Cell, PRODUCT } from '../../src/domain/format.ts';
 import { GRANT_PREFIX, grantRef, isGrantRef } from '../../src/domain/grants.ts';
 import {
   type Assessment,
   assess,
-  checkRows,
   guessColumns,
   intakeReport,
   type IntakeRow,
   intakeScope,
   isOrigin,
-  isSpan,
   type Mapping,
-  originNames,
   type ProofForm,
   sampleTable,
   today,
 } from '../../src/domain/intake.ts';
+import {
+  importRows,
+  saveRowProof,
+  withoutRevoked,
+} from '../../src/operations/intake.ts';
 import { download } from './download.ts';
 import {
   closeSheet,
   confirmFirst,
+  connected,
   currentTask,
+  explain,
   getState,
   go,
   grants,
@@ -35,7 +39,6 @@ import {
 } from './studio.ts';
 
 export const PAGE_SIZE = 20;
-const MAX_ROWS = 1000;
 
 const scopeNow = () => intakeScope(project(), currentTask());
 export const poolIn = (s: State): IntakeRow[] =>
@@ -99,6 +102,7 @@ export const prepareImport = (
     const table = parseTable(raw);
     update({
       intakeStage: {
+        raw,
         src,
         captured,
         table,
@@ -121,107 +125,103 @@ export function backToImport(): void {
     kind: 'intakeImport',
     src: stage.src,
     captured: stage.captured,
-    raw: stage.table
-      .map((row) =>
-        row.map((s) => '"' + s.replaceAll('"', '""') + '"').join('\t'),
-      )
-      .join('\n'),
+    raw: stage.raw,
   });
 }
-export const acceptImport = (): void =>
-  attempt(() => {
-    const stage = getState().intakeStage;
-    if (!stage || stage.scope !== scopeNow())
-      throw new Error('当前任务发生变化，请重新导入。');
-    const existing = pool();
-    const incoming = checkRows(stage.table, stage.mapping, existing).filter(
-      (x) => !x.issue,
-    );
-    if (existing.some((x) => (x.src === 'demo') !== (stage.src === 'demo')))
-      throw new Error('教学样例和业务资料分开核验，请先清空本题核验池。');
-    if (!incoming.length)
-      throw new Error('没有可导入的行。请检查字段、重复和平台。');
-    if (existing.length + incoming.length > MAX_ROWS)
-      throw new Error('当前任务最多保留 1,000 条，请拆分任务。');
-    const batch = [originNames[stage.src], stage.captured, clockTime()].join(
-      ' · ',
-    );
-    const { src, captured } = stage;
-    setPool([
-      ...existing,
-      ...incoming.map((r) => ({ ...r, src, captured, batch, proof: {} })),
-    ]);
-    go('connect');
-    say('已导入 ' + incoming.length + ' 条，暂不参与模拟组单。');
-  });
-
-export const saveProof = (index: number, form: ProofForm): void =>
-  attempt(() => {
-    const rows = pool();
-    const row = rows[index];
-    if (!row) throw new Error('原记录已变化，请重新打开。');
-    const v: ProofForm = Object.fromEntries(
-      Object.entries(form).map(([k, x]) => [k, x?.trim()]),
-    );
-    if (v.first && v.first === v.second)
-      throw new Error('两条作品编号相同，请检查原作。');
-    if (
-      v.bound &&
-      rows.some((x, j) => j !== index && x.proof.bound === v.bound)
-    )
-      throw new Error(
-        '此内部账号已绑定本题另一条记录，请先复核标识，避免重复计入。',
-      );
-    for (const span of [v.span1, v.span2])
-      if (span && !isSpan(span))
-        throw new Error('请按 00:08–00:24 填写时间段，结束时间需晚于开始。');
-    const demo = row.src === 'demo';
-    v.rights = grantRef(v.rights);
-    if (grants.revoked(v, demo))
-      throw new Error('该编号已撤权，请核实新的授权。');
-    if (grants.revoked(row.proof, demo)) return purgeRevoked();
-    grants.register(v, demo, today());
-    const saved = { ...row, proof: v };
-    const result = assessRow(saved);
-    setPool(rows.map((x, j) => (j === index ? saved : x)));
-    update({
-      intakeView: { filter: '', page: Math.floor(index / PAGE_SIZE) },
-    });
+/** 服务端模式交给服务端；演示模式在本页执行同一份规则。 */
+function change(
+  action: string,
+  body: Record<string, unknown>,
+  local: () => string,
+  done: () => void = () => undefined,
+): void {
+  const remote = connected();
+  const finish = (message: string) => {
     closeSheet();
-    say(result.blocked || '已保存 · ' + result.status);
-  });
-
+    done();
+    say(message);
+  };
+  if (remote)
+    remote
+      .intake(action, { uid: Number(currentTask().uid), ...body })
+      .then(finish, explain);
+  else attempt(() => finish(local()));
+}
+export const acceptImport = (): void => {
+  const stage = getState().intakeStage;
+  if (!stage || stage.scope !== scopeNow())
+    return say('当前任务发生变化，请重新导入。');
+  const { raw, src, captured, mapping } = stage;
+  const input = { raw, src, captured, mapping };
+  change(
+    'import',
+    input,
+    () => {
+      const { rows, added } = importRows(pool(), input);
+      setPool(rows);
+      return '已导入 ' + added + ' 条，暂不参与模拟组单。';
+    },
+    () => go('connect'),
+  );
+};
+export function saveProof(index: number, form: ProofForm): void {
+  const row = pool()[index];
+  if (!row) return say('原记录已变化，请重新打开。');
+  const proof = Object.fromEntries(
+    Object.entries(form).map(([k, v]) => [k, v ?? '']),
+  );
+  change(
+    'proof',
+    { key: row.key, proof },
+    () => {
+      const rows = saveRowProof(pool(), { key: row.key, proof }, grants);
+      setPool(rows);
+      const saved = rows.find((x) => x.key === row.key);
+      if (!saved) return '该编号已撤权，这条记录已移除。';
+      const result = assessRow(saved);
+      return result.blocked || '已保存 · ' + result.status;
+    },
+    () =>
+      update({
+        intakeView: { filter: '', page: Math.floor(index / PAGE_SIZE) },
+      }),
+  );
+}
 export const removeRow = (index: number): void =>
   confirmFirst(
     '移除本题记录',
-    '这条候选及其核验信息会从本页移除，不改动来源表。',
+    '这条候选及其核验信息会移除，不改动来源表。',
     '移除',
     () => {
-      setPool(pool().filter((_, j) => j !== index));
-      closeSheet();
+      const key = pool()[index]?.key;
+      change('remove', { key }, () => {
+        setPool(pool().filter((x) => x.key !== key));
+        return '已移除';
+      });
     },
   );
 export const clearPool = (): void =>
   confirmFirst(
     '清空本题核验池',
-    '当前任务版本的临时记录会全部移除，其他任务和原表保持不变。',
+    '当前任务版本的记录会全部移除，其他任务和原表保持不变。',
     '清空',
-    () => {
-      setPool([]);
-      update({ intakeView: { filter: '', page: 0 } });
-      closeSheet();
-    },
+    () =>
+      change(
+        'clear',
+        {},
+        () => {
+          setPool([]);
+          return '已清空本题';
+        },
+        () => update({ intakeView: { filter: '', page: 0 } }),
+      ),
   );
 
 /** 一份授权可能用在多个任务版本里，撤权后全部清掉。 */
 export function purgeRevoked(): void {
   const { intake, page } = getState();
   const entries = Object.entries(intake).map(
-    ([scope, rows]) =>
-      [
-        scope,
-        rows.filter((c) => !grants.revoked(c.proof, c.src === 'demo')),
-      ] as const,
+    ([scope, rows]) => [scope, withoutRevoked(rows, grants)] as const,
   );
   update({
     intake: Object.fromEntries(entries.filter(([, rows]) => rows.length)),
@@ -240,16 +240,14 @@ export const withdrawGrant = (value: string | undefined, demo: boolean): void =>
       id +
         ' 将在所有引用它的任务和版本中失效，关联核验记录会被移除。此操作不能撤销，已下载文件须另行处理。',
       '撤销授权',
-      () => {
-        const stored = grants.withdraw(id, demo);
-        purgeRevoked();
-        closeSheet();
-        say(
-          stored
+      () =>
+        change('withdraw', { grant: id, demo }, () => {
+          const stored = grants.withdraw(id, demo);
+          purgeRevoked();
+          return stored
             ? '已撤权，所有引用此编号的版本已停止使用。'
-            : '仅本页已停用。浏览器未能保存撤权标记，请暂停使用其他页面。',
-        );
-      },
+            : '仅本页已停用。浏览器未能保存撤权标记，请暂停使用其他页面。';
+        }),
     );
   });
 

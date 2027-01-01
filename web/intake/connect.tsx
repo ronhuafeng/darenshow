@@ -29,6 +29,7 @@ import {
   taskIn,
   update,
   useStudio,
+  serverMode,
 } from '../state/studio.ts';
 
 export const StatusBadge = ({ result: r }: { result: Assessment }) => (
@@ -137,7 +138,10 @@ export function Connect() {
       </div>
       <div className="dyprivacy">
         <span>
-          候选仅在本页。非教学授权编号、期限、用途及撤权标记保留在本浏览器。仅可内审且已获导出许可的行可导出。清空本题不会跨任务撤权。
+          {serverMode
+            ? '候选和授权保存在服务端，只有本项目成员能看。撤权对本组织所有项目生效。助手只看得到数量和获准分析的指标。'
+            : '候选仅在本页。非教学授权编号、期限、用途及撤权标记保留在本浏览器。'}
+          仅可内审且已获导出许可的行可导出。清空本题不会跨任务撤权。
         </span>
       </div>
       {groups.all.length > 0 ? (

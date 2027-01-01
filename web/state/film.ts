@@ -1,5 +1,4 @@
-import { nameOf } from '../../src/domain/creators.ts';
-import { evaluate, inPool, reviewKey } from '../../src/domain/eligibility.ts';
+import { useSyncExternalStore } from 'react';
 import {
   type Cue,
   cutsOf,
@@ -9,14 +8,12 @@ import {
   seconds,
   timecode,
 } from '../../src/domain/film.ts';
-import { stamp } from '../../src/domain/format.ts';
-import { findJob, logJob, statusOf, taskOf } from '../../src/domain/jobs.ts';
-import { type Job, remember, type Task } from '../../src/domain/project.ts';
-import { useSyncExternalStore } from 'react';
+import { findJob } from '../../src/domain/jobs.ts';
+import type { Job, Task } from '../../src/domain/project.ts';
 import { openJob } from './jobs.ts';
 import {
+  act,
   type ClipVerdict,
-  commit,
   currentTask,
   getState,
   go,
@@ -89,11 +86,7 @@ export const showPart = (part: number): void => {
 export const showCut = (pos: number): void =>
   update({ reel: { ...getState().reel, pos } });
 
-export function joinPool(id: number): void {
-  commit('线索已登记，待补证。', (p) => {
-    if (!inPool(p, id)) p.studio.joined.push(id);
-  });
-}
+export const joinPool = (id: number): void => act('join_pool', { id });
 
 /** 从当前分镜或播放位置开始一条复核。 */
 export function reviewClip(verdict: ClipVerdict): void {
@@ -124,93 +117,40 @@ export interface Evidence {
   to: string;
   note: string;
 }
-/** 视频理解页的复核：校验填写的时间，再记录。 */
+/** 视频理解页的复核。本地素材的时长只有浏览器知道，在这里核对。 */
 export function saveEvidence(verdict: ClipVerdict, d: Evidence): void {
   const { id, part, job } = getState().reel;
   if (
-    !isTimecode(d.from) ||
-    !isTimecode(d.to) ||
-    seconds(d.to) <= seconds(d.from)
+    part === LOCAL &&
+    isTimecode(d.to) &&
+    seconds(d.to) > Math.ceil(movie?.duration ?? 0)
   )
-    return say('请按分:秒填写有效的起止时间。');
-  if (part !== LOCAL && seconds(d.to) > (cutsOf(id, part).at(-1)?.to ?? 0))
-    return say('请在当前作品的时间范围内标记。');
-  if (part === LOCAL && seconds(d.to) > Math.ceil(movie?.duration ?? 0))
     return say('结束时间超出视频时长。');
-  recordEvidence(id, job, verdict, d);
-  if (findJob(project(), job)?.status === 'wait') openJob(job);
-}
-
-/** 记下对一段作品的判断，并更新它所属的寻人任务。 */
-export function recordEvidence(
-  id: number,
-  jobId: number,
-  verdict: ClipVerdict,
-  d: Evidence,
-): void {
-  const job = findJob(project(), jobId);
-  const t = (job && taskOf(project(), job)) ?? currentTask();
-  const key = reviewKey(t, id);
-  const range = d.from + '–' + d.to;
-  const state = { yes: '认可片段', need: '需要补证', no: '已否决' }[verdict];
-  const probing = !!job?.probe;
-  commit(nameOf(id) + ' · ' + state + '，记录已写入档案。', (p) => {
-    const s = p.studio;
-    s.proofs.unshift({
-      key,
-      id,
-      state,
-      note: d.note,
-      range,
-      source: d.source,
-      at: stamp(),
-    });
-    remember(
-      p,
-      '视频复核',
-      nameOf(id) + ' · ' + state,
-      d.source + ' ' + range + '　' + d.note,
-      id,
-      t.codes[2],
-    );
-    if (verdict !== 'yes' && !probing) {
-      s.blocks[key] = d.note;
-      if (!p.asks.some((a) => a.uid === t.uid && a.id === id))
-        p.asks.push({
-          id,
-          uid: t.uid,
-          label: nameOf(id) + ' · ' + d.note,
-        });
-    }
-    const j = findJob(p, jobId);
-    const jobTask = j && taskOf(p, j);
-    if (
-      !j ||
-      !jobTask ||
-      reviewKey(jobTask, id) !== key ||
-      !j.hits.includes(id) ||
-      !['wait', 'done'].includes(statusOf(p, j))
-    )
-      return;
-    const ok =
-      verdict === 'yes' && evaluate(p, jobTask, id).ok && inPool(p, id);
-    const mark =
-      probing && verdict === 'yes'
-        ? '已记录'
-        : ok
-          ? '已通过'
-          : verdict === 'no'
-            ? '已否决'
-            : '待补证';
-    j.checked[id] = mark;
-    logJob(j, nameOf(id) + ' · ' + range + ' · ' + mark + ' · ' + d.note);
-    if (!ok || j.status !== 'done') {
-      j.step = 3;
-      j.status = 'wait';
-      j.reason = ok || probing ? 'review' : 'extra';
-    }
+  recordEvidence(id, job, verdict, d, part === LOCAL ? null : part, () => {
+    if (findJob(project(), job)?.status === 'wait') openJob(job);
   });
 }
+/** 记下对一段作品的判断，并更新它所属的寻人任务。 */
+export const recordEvidence = (
+  id: number,
+  job: number,
+  verdict: ClipVerdict,
+  d: Evidence,
+  part: number | null = 0,
+  after?: () => void,
+): void =>
+  act(
+    'review_clip',
+    {
+      id,
+      uid: job ? null : Number(currentTask().uid),
+      job: job || null,
+      verdict,
+      part,
+      ...d,
+    },
+    after ? { after } : {},
+  );
 
 function grabFrame(v: HTMLVideoElement): {
   image: string;

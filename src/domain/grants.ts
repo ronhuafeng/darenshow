@@ -8,6 +8,8 @@ export interface GrantClaim {
   grantUntil?: string;
   allowReview?: string;
   allowExport?: string;
+  /** 允许交给模型分析，助手才看得到这一行。 */
+  allowModel?: string;
   checked?: string;
 }
 export type GrantStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -30,10 +32,12 @@ function isDate(value: string): boolean {
 
 export type Grants = ReturnType<typeof createGrants>;
 
-/** 教学样例（demo）只留在内存，和业务授权互不相干。 */
-export function createGrants(storage: GrantStorage) {
+/** 教学样例（demo）和业务授权分开存放，互不相干。 */
+export function createGrants(
+  storage: GrantStorage,
+  demos: Map<string, string> = new Map(),
+) {
   const denied = new Set<string>();
-  const demos = new Map<string, string>();
   const scope = (id: string, demo: boolean) =>
     (demo ? 'demo.' : GRANT_PREFIX) + id;
 
@@ -57,7 +61,9 @@ export function createGrants(storage: GrantStorage) {
     if (storage.getItem(key) !== value) throw new Error('授权状态未保存');
   }
   const policy = (c: GrantClaim) =>
-    c.grantUntil + (isOn(c.allowExport) ? '/export' : '/review');
+    c.grantUntil +
+    (isOn(c.allowExport) ? '/export' : '/review') +
+    (isOn(c.allowModel) ? '/model' : '');
 
   /** 不能使用的原因，空即可用。preview 时不要求已登记。 */
   function blockReason(

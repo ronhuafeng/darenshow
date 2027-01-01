@@ -38,6 +38,7 @@ import {
   grants,
   say,
   useStudio,
+  serverMode,
 } from '../state/studio.ts';
 import { metric, StatusBadge } from './connect.tsx';
 
@@ -331,7 +332,8 @@ export function IntakeReviewSheet({ index }: { index: number }) {
       </div>
       <div className="apart">
         <small>
-          可分次填写。证据使用内部编号，浏览器会保留非教学授权的编号、期限、用途和撤权标记。
+          可分次填写。证据使用内部编号，{serverMode ? '服务端' : '浏览器'}
+          会保留非教学授权的编号、期限、用途和撤权标记。
         </small>
         {demo && (
           <Button onClick={() => setForm(sampleProof(index, t))}>
@@ -424,6 +426,7 @@ export function IntakeReviewSheet({ index }: { index: number }) {
         ])}
         {tick('allowReview', '授权明确允许本任务的内部评估')}
         {tick('allowExport', '另有许可导出内部核验清单（仅含可内审行）')}
+        {tick('allowModel', '另有许可交给模型分析，助手才能看到这一行')}
         {registered && (
           <Button
             kind="danger"
@@ -482,7 +485,8 @@ export const WithdrawSheet = () => (
     <Form id="withdraw" onSubmit={(v) => withdrawGrant(v('grant'), false)}>
       <Field label="非教学授权编号" name="grant" />
       <p>
-        撤销会清除本浏览器内所有任务及版本中使用该编号的核验记录，并阻止编号复用。无法召回已下载的文件，也不会修改飞书。
+        撤销会清除{serverMode ? '本组织' : '本浏览器内'}
+        所有任务及版本中使用该编号的核验记录，并阻止编号复用。无法召回已下载的文件，也不会修改飞书。
       </p>
     </Form>
   </Sheet>
