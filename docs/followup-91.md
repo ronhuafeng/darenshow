@@ -44,12 +44,12 @@
 
 ## 回归与重跑
 
-在仓库根目录运行 `node tests/enrich.cjs`。合成数据验证键集合、乱序输入、缺失与重复、错误平台、非法日期、预算边界、弱词不补标签、输出脱敏及离线界面。可用 `node tests/enrich.cjs /受控路径/批次页面.html` 对本次私有页面追加固定数量检查。页面使用模拟 DOM 测试，真实浏览器和真实平台联调未覆盖。
+在仓库根目录运行 `node --test tests/enrich.test.ts`。合成数据验证键集合、乱序输入、缺失与重复、错误平台、非法日期、预算边界、弱词不补标签、输出脱敏及离线界面。可用 `FOLLOWUP_PAGE=/受控路径/批次页面.html node --test tests/enrich.test.ts` 对本次私有页面追加固定数量检查。页面使用模拟 DOM 测试，真实浏览器和真实平台联调未覆盖。
 
 重跑时，在受控环境构造本地 JSON，包含 asOf（YYYY-MM-DD）、keys（冻结的内部编号字符串数组）、records（扁平字段对象或飞书 fields 记录数组）。从 TAL 提供身份核验字段、历史档案备注、原始内容类型、内容题材标签、粉丝量及公式层级、星图参考价、实际成交价、有效报价元、IP 驻地、近 15 条均播、粉丝客源地、数据凭证、授权项与结算关联。缺少源列应先检查读取权限。避免用缺列的导出替代完整快照。
 
 ```sh
-node scripts/enrich.cjs --page < ../approved-batch.json > ../private-review.html
+node scripts/enrich.ts --page < ../approved-batch.json > ../private-review.html
 ```
 
 输入和输出始终存放在仓库和静态站点之外。脚本只读，不写回飞书。进度仅存于打开页面的浏览器，切换环境后不会自动同步。

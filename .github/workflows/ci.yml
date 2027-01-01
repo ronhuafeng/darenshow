@@ -10,16 +10,42 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  tests:
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # README 承诺的最低版本
           node-version: 26
-      # 每个文件单独运行，一个失败不影响其余；新增的测试自动纳入
-      - run: node --test tests/*.cjs
+          cache: npm
+      - id: install
+        run: npm ci
+      # 每项都运行，一次看到全部问题
+      - run: npm run typecheck
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+      - run: npm run lint
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+      - run: npm run architecture
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+      - run: npm run format:check
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+      - run: npm test
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build
+      - run: npm run test:browser
