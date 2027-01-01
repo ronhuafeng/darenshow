@@ -1,46 +1,17 @@
-import {
-  ArrowLeft,
-  ArrowLeftRight,
-  ArrowRight,
-  Bookmark,
-  Check,
-  FileText,
-  Film as FilmIcon,
-  LayoutDashboard,
-  ListPlus,
-  Pause,
-  Play,
-  Plus,
-  Radar,
-  ShieldCheck,
-  Sparkles,
-  Upload,
-  UserPlus,
-  UserRound,
-  X,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { term } from '../../src/domain/catalog.ts';
 import { creator, creators } from '../../src/domain/creators.ts';
 import { evaluate, inPool, reviewKey } from '../../src/domain/eligibility.ts';
 import {
   cueHint,
   cutsOf,
-  hasStoryboard,
   parseCaptions,
   timecode,
 } from '../../src/domain/film.ts';
 import type { Job, Project, Task } from '../../src/domain/project.ts';
-import {
-  Badge,
-  Button,
-  FileButton,
-  Heading,
-  IconButton,
-  Still,
-} from '../shared/elements.tsx';
+import { Badge, Button, FileButton, Heading } from '../shared/elements.tsx';
 import { Options } from '../shared/form.tsx';
 import { readText } from '../shared/read-text.ts';
+import { EvidenceStrip } from './evidence-strip.tsx';
 import {
   attachPlayer,
   importMovie,
@@ -74,143 +45,33 @@ import {
 
 function Sample({ reel }: { reel: Reel }) {
   const { id, part, pos } = reel;
-  const [playing, setPlaying] = useState(false);
-  const cuts = cutsOf(id, part);
-  const split = hasStoryboard(id, part);
-  const cut = cuts[pos] ?? cuts[0];
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => {
-      if (pos + 1 < cuts.length) showCut(pos + 1);
-      if (pos + 2 >= cuts.length) setPlaying(false);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [playing, pos, cuts.length]);
+  const cut = cutsOf(id, part)[pos];
   if (!cut) return null;
-  const pick = (k: number) => {
-    setPlaying(false);
-    showCut(k);
-  };
-  const decide = () => {
-    setPlaying(false);
-    openSheet({ kind: 'clip' });
-  };
   return (
-    <div className="filmGrid">
-      <section className="filmDesk">
-        <div className="screen">
-          <Still id={id} part={part} cut={pos} />
-          <span className="demoClip">
-            {split ? '演示分镜 · 模拟语义' : '示例作品 · 静帧'}
-          </span>
-          <div className="caption">{cut.caption}</div>
+    <div className="decision">
+      <EvidenceStrip id={id} part={part} pos={pos} onPick={showCut} />
+      <div className="judge">
+        <div className="row">
+          <Badge tone={cut.evidence ? '' : 'gray'}>
+            {cut.evidence ? '动作线索' : '证据不足'}
+          </Badge>
+          <small>
+            {cut.title}，{cut.mood}
+          </small>
         </div>
-        <div className="movieTools">
-          {split ? (
-            <IconButton
-              icon={playing ? Pause : Play}
-              label="播放或暂停分镜"
-              onClick={() => {
-                if (!playing && pos === cuts.length - 1) showCut(0);
-                setPlaying(!playing);
-              }}
-            />
-          ) : (
-            <FilmIcon size={18} aria-hidden />
-          )}
-          <span>
-            {timecode(cut.from)} / {timecode(cuts.at(-1)?.to ?? 0)}
-          </span>
-          <input
-            aria-label="分镜位置"
-            type="range"
-            min={0}
-            max={cuts.length - 1}
-            value={pos}
-            disabled={!split}
-            onChange={(e) => pick(Number(e.target.value))}
-          />
-          <span>
-            {pos + 1} / {cuts.length}
-          </span>
-          <Button icon={Check} className="fastCheck" onClick={decide}>
-            复核此段
+        <h2>{cut.action}</h2>
+        <p>{cut.why}</p>
+        <p>
+          <span className="muted">复核提示：</span>
+          {creator(id).reason}
+        </p>
+        <div className="actions">
+          <Button onClick={() => openSheet({ kind: 'clip' })}>复核此段</Button>
+          <Button kind="text" onClick={() => showPart(1 - part)}>
+            核对另一件原作
           </Button>
         </div>
-        <div className="strip">
-          {split ? (
-            cuts.map((x, k) => (
-              <button
-                key={x.from}
-                type="button"
-                className={k === pos ? 'isCut' : ''}
-                title={x.title}
-                onClick={() => pick(k)}
-              >
-                <Still id={id} part={part} cut={k} />
-                <span>{timecode(x.from)}</span>
-              </button>
-            ))
-          ) : (
-            <small>仅有作品关键帧，不能播放连续分镜。</small>
-          )}
-        </div>
-        <div className="frameNote">
-          <div className="apart">
-            <h3>
-              {cut.title} · {cut.action}
-            </h3>
-            <Badge tone="gray">{cut.mood}</Badge>
-          </div>
-          <p>{cut.why}</p>
-        </div>
-      </section>
-      <section className="paperBox analysisPane">
-        <div className="apart">
-          <h2>镜头拆解</h2>
-          <Badge tone="gray">{cuts.length} 段</Badge>
-        </div>
-        <small>
-          {split
-            ? '点击任一段查看对应画面和判断依据。'
-            : '请结合第二件原作交叉核对。'}
-        </small>
-        <div className="timelineCuts">
-          {cuts.map((x, k) => (
-            <button
-              key={x.from}
-              type="button"
-              className={k === pos ? 'activeCut' : ''}
-              aria-pressed={k === pos}
-              onClick={() => pick(k)}
-            >
-              <span>{timecode(x.from)}</span>
-              <div>
-                <div className="apart">
-                  <b>{x.title}</b>
-                  <Badge tone={x.evidence ? '' : 'gray'}>
-                    {x.evidence ? '动作线索' : '证据不足'}
-                  </Badge>
-                </div>
-                <small>{x.action}</small>
-              </div>
-            </button>
-          ))}
-        </div>
-        <div className="insight">
-          <b>
-            <Sparkles size={16} aria-hidden /> 复核提示
-          </b>
-          <p>{creator(id).reason}</p>
-        </div>
-        <Button
-          icon={ArrowLeftRight}
-          kind="text"
-          onClick={() => showPart(1 - part)}
-        >
-          核对另一件原作
-        </Button>
-      </section>
+      </div>
     </div>
   );
 }
@@ -237,12 +98,8 @@ function Local({ movie, ability }: { movie: Movie; ability: string }) {
         <div className="movieTools">
           <span>{timecode(movie.time)}</span>
           <span className="spacer" />
-          <Button icon={Bookmark} onClick={markFrame}>
-            标记当前帧
-          </Button>
-          <Button icon={X} onClick={removeMovie}>
-            移除视频
-          </Button>
+          <Button onClick={markFrame}>标记当前帧</Button>
+          <Button onClick={removeMovie}>移除视频</Button>
         </div>
         <div className="localStrip">
           {movie.frames.map((f, i) => (
@@ -277,7 +134,6 @@ function Local({ movie, ability }: { movie: Movie; ability: string }) {
         <div className="actions">
           <FileButton
             accept=".srt,.vtt"
-            icon={FileText}
             onFile={(f) =>
               void readText(f, (text) => setCues(parseCaptions(text)))
             }
@@ -328,43 +184,20 @@ function FollowUp({
 }) {
   const verdict = evaluate(p, task, id);
   if (job?.probe)
-    return (
-      <Button icon={Plus} onClick={() => openTaskFor(job.code)}>
-        转为拍摄任务
-      </Button>
-    );
+    return <Button onClick={() => openTaskFor(job.code)}>转为拍摄任务</Button>;
   if (!verdict.fit)
     return (
-      <Button
-        icon={Plus}
-        onClick={() => openTaskFor(creator(id).skills[0] ?? '')}
-      >
+      <Button onClick={() => openTaskFor(creator(id).skills[0] ?? '')}>
         新建对应任务
       </Button>
     );
   if (!inPool(p, id))
-    return (
-      <Button icon={UserPlus} onClick={() => joinPool(id)}>
-        登记线索
-      </Button>
-    );
+    return <Button onClick={() => joinPool(id)}>登记线索</Button>;
   if (!verdict.ok)
-    return (
-      <Button icon={ShieldCheck} onClick={() => openVerify(id)}>
-        核验两件原作
-      </Button>
-    );
+    return <Button onClick={() => openVerify(id)}>核验两件原作</Button>;
   if (job?.hits.includes(id))
-    return (
-      <Button icon={ArrowRight} kind="tint" onClick={() => openJob(job.id)}>
-        去交付候选
-      </Button>
-    );
-  return (
-    <Button icon={UserPlus} kind="tint" onClick={() => chooseSeat(id)}>
-      安排席位
-    </Button>
-  );
+    return <Button onClick={() => openJob(job.id)}>去交付候选</Button>;
+  return <Button onClick={() => chooseSeat(id)}>安排席位</Button>;
 }
 
 export function Film() {
@@ -385,13 +218,9 @@ export function Film() {
         note="逐段查看镜头、台词和动作。复核结果绑定当前达人及任务版本。"
       >
         {job ? (
-          <Button icon={ArrowLeft} onClick={() => openJob(job.id)}>
-            返回任务
-          </Button>
+          <Button onClick={() => openJob(job.id)}>返回任务</Button>
         ) : (
-          <Button icon={LayoutDashboard} onClick={() => go('hub')}>
-            任务中心
-          </Button>
+          <Button onClick={() => go('hub')}>任务中心</Button>
         )}
         <FileButton accept="video/*" onFile={importMovie}>
           导入本地视频
@@ -425,16 +254,11 @@ export function Film() {
         </div>
         <div className="row">
           {job?.probe ? (
-            <Button
-              icon={Plus}
-              kind="text"
-              onClick={() => openTaskFor(job.code)}
-            >
+            <Button kind="text" onClick={() => openTaskFor(job.code)}>
               转为拍摄任务
             </Button>
           ) : (
             <Button
-              icon={UserRound}
               kind="text"
               onClick={() =>
                 openSheet({ kind: 'profile', id, index: idx, tab: 0 })
@@ -443,17 +267,15 @@ export function Film() {
               达人档案
             </Button>
           )}
-          <Button icon={Radar} kind="text" onClick={() => huntSimilar(id)}>
+          <Button kind="text" onClick={() => huntSimilar(id)}>
             按此能力找人
           </Button>
         </div>
       </div>
-      <div className="taskTabs movieTabs">
+      <div className="tabs">
         {creator(id).works.map((w, i) => (
           <Button
             key={w.title}
-            icon={FilmIcon}
-            className={part === i ? 'sel' : ''}
             aria-pressed={part === i}
             onClick={() => showPart(i)}
           >
@@ -461,12 +283,7 @@ export function Film() {
           </Button>
         ))}
         {movie && (
-          <Button
-            icon={Upload}
-            className={local ? 'sel' : ''}
-            aria-pressed={!!local}
-            onClick={() => showPart(LOCAL)}
-          >
+          <Button aria-pressed={!!local} onClick={() => showPart(LOCAL)}>
             本地素材
           </Button>
         )}
@@ -501,15 +318,13 @@ export function Film() {
                 : verdict.why + '。一段视频不能独立证明稳定能力。'}
         </div>
         <div className="actions">
-          <Button icon={Check} kind="primary" onClick={() => reviewClip('yes')}>
+          <Button kind="primary" onClick={() => reviewClip('yes')}>
             {local ? '记录支持证据' : '认可片段'}
           </Button>
           {!job?.probe && (
-            <Button icon={ListPlus} onClick={() => reviewClip('need')}>
-              要求补证
-            </Button>
+            <Button onClick={() => reviewClip('need')}>要求补证</Button>
           )}
-          <Button icon={X} kind="danger" onClick={() => reviewClip('no')}>
+          <Button kind="danger" onClick={() => reviewClip('no')}>
             否决片段
           </Button>
           <FollowUp p={p} id={id} task={task} job={job} />

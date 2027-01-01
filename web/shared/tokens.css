@@ -1,0 +1,50 @@
+/* 由 tokens/tokens.json 生成，运行 npm run design:build 更新。 */
+:root {
+  --font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --paper: #ffffff;
+  --side: #f6f6f4;
+  --ink: #17191c;
+  --ink-muted: #5c6166;
+  --line: #e2e3e0;
+  --line-strong: #858a8f;
+  --indigo: #1f3f77;
+  --indigo-hover: #17305c;
+  --indigo-tint: #e9eef7;
+  --on-indigo: #ffffff;
+  --decide: #b02a24;
+  --decide-tint: #fbeeed;
+  --focus: #4f74b8;
+  --scrim: rgba(23, 25, 28, 0.82);
+  --on-scrim: #ffffff;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-36: 36px;
+  --radius-picture: 4px;
+  --radius-control: 6px;
+  --radius-full: 999px;
+  --size-control: 44px;
+  --size-decide: 52px;
+  --size-stitch: 4px;
+  --measure-side: 208px;
+  --measure-roster: 260px;
+  --text-display: 700 34px/1.2 var(--font-sans);
+  --text-title: 600 26px/1.45 var(--font-sans);
+  --text-heading: 600 20px/1.4 var(--font-sans);
+  --text-name: 600 17px/1.45 var(--font-sans);
+  --text-body: 400 15px/1.6 var(--font-sans);
+  --text-field: 400 16px/1.4 var(--font-sans);
+  --text-small: 400 14px/1.45 var(--font-sans);
+  --text-caption: 400 13px/1.4 var(--font-sans);
+  --text-score: 600 24px/1.2 var(--font-sans);
+  --text-figure: 600 18px/1.5 var(--font-sans);
+}
+@media (max-width: 650px) {
+  :root {
+    --text-display: 700 27px/1.25 var(--font-sans);
+    --text-title: 600 21px/1.5 var(--font-sans);
+  }
+}

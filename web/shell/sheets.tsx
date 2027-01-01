@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import { TraceSheet } from '../assistant/assistant.tsx';
 import { DiagnoseSheet } from '../client/diagnose.tsx';
 import {
@@ -52,6 +51,8 @@ import { HuntPlanSheet } from '../tasks/hunt.tsx';
 import { JobSheet } from '../tasks/job-sheet.tsx';
 import { PermissionsSheet } from '../tasks/ledger.tsx';
 
+import { MoreSheet } from './navigation.tsx';
+
 /** 每种弹窗对应的组件。key 让换了对象的表单重新开始填写。 */
 export function OpenSheet({ sheet: x }: { sheet: SheetState }) {
   switch (x.kind) {
@@ -61,6 +62,8 @@ export function OpenSheet({ sheet: x }: { sheet: SheetState }) {
       return <HuntPlanSheet job={x.job} />;
     case 'permissions':
       return <PermissionsSheet />;
+    case 'more':
+      return <MoreSheet />;
     case 'creator':
       return <CreatorSheet key={x.id} id={x.id} part={x.part} />;
     case 'seat':
@@ -114,7 +117,7 @@ export function OpenSheet({ sheet: x }: { sheet: SheetState }) {
           foot={
             <>
               <CloseButton />
-              <Button icon={Check} kind="primary" onClick={x.run}>
+              <Button kind="primary" onClick={x.run}>
                 {x.label}
               </Button>
             </>

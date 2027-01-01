@@ -1,15 +1,3 @@
-import {
-  Copy,
-  History,
-  LayoutDashboard,
-  ListChecks,
-  Play,
-  Plus,
-  Radar,
-  ScanSearch,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { detectAbility, extractHunt } from '../../src/domain/brief.ts';
 import { preset, term } from '../../src/domain/catalog.ts';
@@ -69,7 +57,7 @@ function Recognised({ goal, task }: { goal: string; task: Task }) {
           识别到「{term(other)}
           」，与所选任务不同。请切换任务，或为此能力新增拍摄任务。
         </p>
-        <Button icon={Plus} kind="text" onClick={() => openTaskFor(other)}>
+        <Button kind="text" onClick={() => openTaskFor(other)}>
           新增「{term(other)}」任务
         </Button>
       </>
@@ -140,12 +128,8 @@ export function Hunt() {
         title="主动寻人"
         note="从镜头里的动作出发，跨领域找可验证的创作能力。"
       >
-        <Button icon={LayoutDashboard} onClick={() => go('hub')}>
-          任务中心
-        </Button>
-        <Button icon={ShieldCheck} onClick={() => go('ledger')}>
-          数据与权限
-        </Button>
+        <Button onClick={() => go('hub')}>任务中心</Button>
+        <Button onClick={() => go('ledger')}>数据与权限</Button>
       </Heading>
       <div className="huntGrid">
         <div className="pile" ref={form}>
@@ -173,12 +157,7 @@ export function Hunt() {
             />
             <div className="actions">
               {searchExamples.map(({ label, goal }) => (
-                <Button
-                  key={label}
-                  icon={Sparkles}
-                  kind="tint"
-                  onClick={() => describe(goal)}
-                >
+                <Button key={label} onClick={() => describe(goal)}>
                   {label}
                 </Button>
               ))}
@@ -254,8 +233,6 @@ export function Hunt() {
             </div>
             <div className="apart">
               <Button
-                icon={ScanSearch}
-                kind="soft"
                 onClick={() => {
                   if (!form.current?.querySelector('form')?.reportValidity())
                     return;
@@ -266,7 +243,8 @@ export function Hunt() {
                 检查搜索计划
               </Button>
               <button type="submit" className="primary">
-                <Radar size={18} aria-hidden /> 启动寻人任务
+                {' '}
+                启动寻人任务
               </button>
             </div>
           </Form>
@@ -282,9 +260,7 @@ export function Hunt() {
               <p>
                 先看对方临时改词后，她有没有顺势追问。只看“古风”标签会错过这条线索。
               </p>
-              <Button icon={Play} kind="tint" onClick={() => openFilm(12)}>
-                拆解街访样片
-              </Button>
+              <Button onClick={() => openFilm(12)}>拆解街访样片</Button>
             </div>
           </div>
           <section className="paperBox inset pile">
@@ -297,11 +273,10 @@ export function Hunt() {
             </small>
             <p>抖音未联网。真实授权材料可在独立入口核验，不写入模拟搜索库。</p>
             <div className="row">
-              <Button icon={Copy} kind="text" onClick={() => go('connect')}>
+              <Button kind="text" onClick={() => go('connect')}>
                 抖音接入
               </Button>
               <Button
-                icon={ListChecks}
                 kind="text"
                 onClick={() => openSheet({ kind: 'applications' })}
               >
@@ -314,7 +289,6 @@ export function Hunt() {
             {jobs.slice(0, 3).map((j) => (
               <Button
                 key={j.id}
-                icon={History}
                 className="jumpLink"
                 onClick={() => openJob(j.id)}
               >

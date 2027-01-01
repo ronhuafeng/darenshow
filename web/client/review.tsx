@@ -1,13 +1,3 @@
-import {
-  ArrowLeftRight,
-  Check,
-  ListChecks,
-  PencilLine,
-  Presentation,
-  Printer,
-  Radar,
-  UserRound,
-} from 'lucide-react';
 import { creator, nameOf } from '../../src/domain/creators.ts';
 import { reviewKey } from '../../src/domain/eligibility.ts';
 import {
@@ -24,11 +14,7 @@ import { resolveComment, saveFeedback } from '../state/collab.ts';
 import { openVerify } from '../state/roster.ts';
 import { go, openSheet, project } from '../state/studio.ts';
 
-const verdicts = [
-  { name: '认可', icon: Check, kind: 'primary' },
-  { name: '换人', icon: ArrowLeftRight, kind: undefined },
-  { name: '调整拍法', icon: PencilLine, kind: undefined },
-] as const;
+const verdicts = ['认可', '换人', '调整拍法'];
 
 /** 客户看不到报价、预算、评分和内部复核记录。 */
 export function ClientSheet() {
@@ -41,9 +27,7 @@ export function ClientSheet() {
       foot={
         <>
           <CloseButton>退出客户视角</CloseButton>
-          <Button icon={Printer} onClick={() => window.print()}>
-            打印当前页
-          </Button>
+          <Button onClick={() => window.print()}>打印当前页</Button>
         </>
       }
     >
@@ -90,11 +74,9 @@ export function ClientSheet() {
                   </div>
                 )}
                 <div className="actions">
-                  {verdicts.map(({ name, icon, kind }) => (
+                  {verdicts.map((name) => (
                     <Button
                       key={name}
-                      icon={icon}
-                      kind={kind}
                       onClick={() =>
                         openSheet({ kind: 'feedback', task: i, verdict: name })
                       }
@@ -144,7 +126,7 @@ export function FeedbackSheet({
           label="建议"
           name="verdict"
           defaultValue={verdict}
-          options={verdicts.map((x) => x.name)}
+          options={verdicts}
         />
         <Area
           label="具体意见"
@@ -164,21 +146,14 @@ export function InboxSheet() {
     <Sheet
       title="协作收件箱"
       foot={
-        <Button
-          icon={Presentation}
-          onClick={() => openSheet({ kind: 'client' })}
-        >
+        <Button onClick={() => openSheet({ kind: 'client' })}>
           预览客户评审
         </Button>
       }
     >
       <div className="apart">
         <h3>达人自荐</h3>
-        <Button
-          icon={ListChecks}
-          kind="tint"
-          onClick={() => openSheet({ kind: 'applications' })}
-        >
+        <Button onClick={() => openSheet({ kind: 'applications' })}>
           {forms.filter((x) => x.state === '待审核').length} 份待审核
         </Button>
       </div>
@@ -188,18 +163,11 @@ export function InboxSheet() {
           <p>{a.label}</p>
           <div className="row">
             <Button
-              icon={UserRound}
               onClick={() => openSheet({ kind: 'apply', id: a.id, form: -1 })}
             >
               预览补交
             </Button>
-            <Button
-              icon={Check}
-              kind="tint"
-              onClick={() => openVerify(a.id, a.uid)}
-            >
-              人工复核
-            </Button>
+            <Button onClick={() => openVerify(a.id, a.uid)}>人工复核</Button>
           </div>
         </div>
       ))}
@@ -222,8 +190,6 @@ export function InboxSheet() {
               {x.verdict === '换人' &&
                 p.tasks.some((t) => reviewKey(t, t.lead) === x.key) && (
                   <Button
-                    icon={Radar}
-                    kind="tint"
                     onClick={() =>
                       openSheet({
                         kind: 'plans',
@@ -236,9 +202,7 @@ export function InboxSheet() {
                     推演替补
                   </Button>
                 )}
-              <Button icon={Check} onClick={() => resolveComment(i)}>
-                标记已处理
-              </Button>
+              <Button onClick={() => resolveComment(i)}>标记已处理</Button>
             </div>
           )}
         </div>

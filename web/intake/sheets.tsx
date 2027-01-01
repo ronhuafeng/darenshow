@@ -1,4 +1,3 @@
-import { Download, FileText, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { term } from '../../src/domain/catalog.ts';
 import { dimensions, weights } from '../../src/domain/creators.ts';
@@ -107,7 +106,8 @@ export function ImportSheet({
           只取平台、标识和昵称。不要导入联系方式、登录信息、私有链接或凭证原件。
         </small>
         <label className="upload">
-          <FileText size={18} aria-hidden /> 选择 UTF-8 CSV / TSV 文件
+          {' '}
+          选择 UTF-8 CSV / TSV 文件
           <input
             type="file"
             accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
@@ -131,10 +131,10 @@ export function ImportSheet({
           />
         </label>
         <div className="apart">
-          <Button icon={Download} kind="text" onClick={downloadTemplate}>
+          <Button kind="text" onClick={downloadTemplate}>
             下载 CSV 模板
           </Button>
-          <Button icon={Sparkles} kind="text" onClick={importSample}>
+          <Button kind="text" onClick={importSample}>
             使用教学样例
           </Button>
         </div>
@@ -334,11 +334,7 @@ export function IntakeReviewSheet({ index }: { index: number }) {
           可分次填写。证据使用内部编号，浏览器会保留非教学授权的编号、期限、用途和撤权标记。
         </small>
         {demo && (
-          <Button
-            icon={Sparkles}
-            kind="tint"
-            onClick={() => setForm(sampleProof(index, t))}
-          >
+          <Button onClick={() => setForm(sampleProof(index, t))}>
             填入模拟凭证
           </Button>
         )}

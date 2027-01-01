@@ -1,0 +1,82 @@
+.assistant {
+  position: sticky;
+  z-index: 2;
+  bottom: var(--space-16);
+  margin: 0 var(--space-36) var(--space-16);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+.assistant form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: 5px 6px 5px var(--space-16);
+}
+.assistant label {
+  flex: none;
+  font: var(--text-small);
+  font-weight: 600;
+  color: var(--indigo);
+}
+.assistant #say {
+  flex: 1;
+  border-color: transparent;
+  padding: 0;
+  outline: 0;
+}
+.assistant:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.talk {
+  display: grid;
+  gap: var(--space-16);
+  max-height: 50dvh;
+  padding: var(--space-8) var(--space-16) var(--space-16);
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+}
+.talk p {
+  max-width: 46em;
+}
+.talk > .apart > p {
+  flex: 1 1 280px;
+}
+.mine {
+  justify-self: end;
+  max-width: 80%;
+  padding: var(--space-8) 14px;
+  border-radius: var(--radius-control);
+  background: var(--indigo-tint);
+}
+.reply {
+  white-space: pre-line;
+}
+.reply button {
+  display: flex;
+}
+@media (max-width: 900px) {
+  .assistant {
+    bottom: calc(56px + var(--space-8));
+  }
+}
+@media (max-width: 650px) {
+  .assistant {
+    margin: 0 18px var(--space-12);
+  }
+  .assistant.open {
+    position: fixed;
+    inset: 0 0 56px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .open .talk {
+    flex: 1;
+    align-content: start;
+    max-height: none;
+  }
+}

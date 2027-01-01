@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { closeSheet } from '../state/studio.ts';
-import { CloseIcon, IconButton } from './elements.tsx';
+import { Button } from './elements.tsx';
 
 /** 弹窗。原生 dialog 负责焦点范围、Esc 和关闭后把焦点还给打开它的按钮。 */
 export function Sheet({
@@ -47,7 +47,9 @@ export function Sheet({
       <div className="sheetFrame">
         <div className="sheetHead">
           <h2>{title}</h2>
-          <IconButton icon={CloseIcon} label="关闭" onClick={closeSheet} />
+          <Button kind="text" onClick={closeSheet}>
+            关闭
+          </Button>
         </div>
         <div className="sheetBody">{children}</div>
         {foot && <div className="sheetFoot">{foot}</div>}

@@ -1,0 +1,88 @@
+.sheet {
+  width: min(560px, 100%);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: var(--paper);
+  color: inherit;
+  animation: arrive 0.18s ease-out;
+}
+.sheet.wide {
+  width: min(860px, 100%);
+}
+.sheet.compact {
+  width: min(470px, calc(100% - 24px));
+  height: auto;
+  max-height: 92dvh;
+  margin: auto;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+.sheet::backdrop {
+  background: var(--scrim);
+}
+body:has(.sheet[open]) {
+  overflow: hidden;
+}
+.sheetFrame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: inherit;
+}
+.sheetHead,
+.sheetFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-20);
+}
+.sheetHead {
+  border-bottom: 1px solid var(--line);
+}
+.sheetHead h2 {
+  flex: 1;
+}
+.sheetFoot {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}
+.sheetBody {
+  display: grid;
+  /* 内容比弹窗高时，自带滚动的行不会被压扁。 */
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: var(--space-16);
+  min-height: 0;
+  padding: var(--space-20);
+  overflow: auto;
+}
+.sheetBody > * {
+  min-width: 0;
+}
+.sheetBody > .actions > .text,
+.sheetBody > .text {
+  justify-self: start;
+}
+.sheetBody a:not(.more a) {
+  color: var(--indigo);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.5;
+    transform: translateY(8px);
+  }
+}
+@media (max-width: 650px) {
+  .sheet,
+  .sheet.wide {
+    width: 100%;
+  }
+}

@@ -1,12 +1,3 @@
-import {
-  FileText,
-  Plus,
-  Printer,
-  ScanSearch,
-  Sparkles,
-  Trash2,
-  Undo2,
-} from 'lucide-react';
 import { useState } from 'react';
 import { extractBrief } from '../../src/domain/brief.ts';
 import {
@@ -63,11 +54,7 @@ export function ProjectsSheet() {
       title="切换项目"
       size="compact"
       foot={
-        <Button
-          icon={Plus}
-          kind="primary"
-          onClick={() => openProjectEditor(false)}
-        >
+        <Button kind="primary" onClick={() => openProjectEditor(false)}>
           新建项目
         </Button>
       }
@@ -194,16 +181,11 @@ export function ProjectSheet({
         <div className="row">
           <FileButton
             accept=".txt,.md,text/plain"
-            icon={FileText}
             onFile={(f) => void readText(f, extract)}
           >
             导入 TXT / MD
           </FileButton>
-          <Button
-            icon={ScanSearch}
-            kind="subtle"
-            onClick={() => setChecking(true)}
-          >
+          <Button kind="text" onClick={() => setChecking(true)}>
             检查缺项
           </Button>
         </div>
@@ -216,16 +198,10 @@ export function ProjectSheet({
           onChange={(e) => setForm({ ...d, brief: e.target.value })}
         />
         <div className="apart">
-          <Button
-            icon={FileText}
-            kind="subtle"
-            onClick={() => extract(sampleBrief)}
-          >
+          <Button kind="text" onClick={() => extract(sampleBrief)}>
             填入示例
           </Button>
-          <Button icon={Sparkles} kind="tint" onClick={() => extract(d.brief)}>
-            解析需求
-          </Button>
+          <Button onClick={() => extract(d.brief)}>解析需求</Button>
         </div>
         {checking ? (
           <Diagnosis text={d.brief} />
@@ -328,11 +304,7 @@ export function TaskSheet({
       foot={
         <>
           {!fresh && project().tasks.length > 1 && (
-            <Button
-              icon={Trash2}
-              kind="danger"
-              onClick={() => removeTask(index)}
-            >
+            <Button kind="danger" onClick={() => removeTask(index)}>
               移除此题
             </Button>
           )}
@@ -656,12 +628,7 @@ export function HistorySheet() {
     <Sheet
       title="操作记录"
       foot={
-        <Button
-          icon={Undo2}
-          kind="soft"
-          disabled={!getState().undo.length}
-          onClick={undo}
-        >
+        <Button disabled={!getState().undo.length} onClick={undo}>
           撤销上一步
         </Button>
       }
@@ -693,7 +660,7 @@ export function CallsheetSheet({ index }: { index: number }) {
       foot={
         <>
           <CloseButton>关闭</CloseButton>
-          <Button icon={Printer} kind="primary" onClick={() => window.print()}>
+          <Button kind="primary" onClick={() => window.print()}>
             打印 / 存为 PDF
           </Button>
         </>

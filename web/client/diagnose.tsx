@@ -1,4 +1,3 @@
-import { Bookmark, FileText, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { detectAbility, diagnoseBrief } from '../../src/domain/brief.ts';
 import { presets, term } from '../../src/domain/catalog.ts';
@@ -54,11 +53,8 @@ export function DiagnoseSheet({ text: initial }: { text: string }) {
       title="需求诊断"
       foot={
         <>
-          <Button icon={Bookmark} onClick={withText(keepBrief)}>
-            存为记忆
-          </Button>
+          <Button onClick={withText(keepBrief)}>存为记忆</Button>
           <Button
-            icon={Sparkles}
             kind="primary"
             onClick={withText((v) => openProjectEditor(false, v))}
           >
@@ -71,7 +67,6 @@ export function DiagnoseSheet({ text: initial }: { text: string }) {
         <b>客户原始需求</b>
         <FileButton
           accept=".txt,.md,text/plain"
-          icon={FileText}
           onFile={(f) => void readText(f, setText)}
         >
           导入简报

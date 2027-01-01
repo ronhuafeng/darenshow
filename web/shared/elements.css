@@ -1,0 +1,447 @@
+/* 按钮：实心一屏一个，其余描边或文字。 */
+button,
+.upFile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: var(--size-control);
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+button:hover,
+.upFile:hover {
+  border-color: var(--ink);
+}
+button:disabled {
+  border-color: var(--line);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+.primary {
+  border-color: var(--indigo);
+  background: var(--indigo);
+  color: var(--on-indigo);
+}
+.primary:hover {
+  border-color: var(--indigo-hover);
+  background: var(--indigo-hover);
+}
+.primary:disabled {
+  background: var(--side);
+}
+.danger {
+  color: var(--decide);
+}
+.text,
+.plain {
+  border-color: transparent;
+  background: none;
+}
+.text:hover,
+.plain:hover {
+  border-color: transparent;
+}
+.text {
+  padding: 0 var(--space-4);
+  color: var(--indigo);
+}
+.text:disabled {
+  border-color: transparent;
+}
+.text:hover:enabled {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* 整块内容可点时，不带按钮的样子。 */
+.plain {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  line-height: inherit;
+  text-align: left;
+}
+.plain:hover b {
+  color: var(--indigo);
+}
+.upFile {
+  position: relative;
+  overflow: hidden;
+}
+.upFile:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.upFile input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tag {
+  min-height: 32px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-full);
+  font: var(--text-small);
+}
+.tag.key {
+  border-color: var(--indigo);
+  color: var(--indigo);
+}
+.codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.codes button {
+  min-height: 32px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-full);
+  font: var(--text-small);
+}
+.codes b {
+  display: none;
+}
+
+/* 输入 */
+.field {
+  gap: 6px;
+  align-content: start;
+}
+.field > span {
+  font: var(--text-small);
+}
+input:where(:not([type='checkbox'], [type='file'], [type='range'])),
+textarea,
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-control);
+  padding: 9px var(--space-12);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  font: var(--text-field);
+}
+textarea {
+  display: block;
+  resize: vertical;
+}
+.row > select,
+.row > input {
+  width: auto;
+}
+.inline,
+.checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--size-control);
+  cursor: pointer;
+}
+input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--indigo);
+}
+.searchcell {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+.searchcell input {
+  width: 100%;
+}
+
+/* 切换 */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.tabs button {
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.tabs [aria-pressed='true'] {
+  border-bottom-color: var(--indigo);
+  color: var(--indigo);
+  font-weight: 600;
+}
+.tabs em {
+  font-style: normal;
+}
+
+/* 针脚 */
+.stitched {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--text-small);
+  color: var(--indigo);
+}
+.stitched.muted {
+  color: var(--ink-muted);
+}
+.stitched.decide {
+  color: var(--decide);
+}
+.stitch {
+  display: inline-flex;
+  gap: var(--space-4);
+}
+.stitch i {
+  width: 18px;
+  height: var(--size-stitch);
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+.stitch .gap {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.moving i:not(.gap):last-of-type,
+.moving i:not(.gap) {
+  animation: sew 1.5s infinite;
+}
+.moving i:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.moving i:nth-child(3) {
+  animation-delay: 0.5s;
+}
+.moving i:nth-child(4) {
+  animation-delay: 0.75s;
+}
+@keyframes sew {
+  from {
+    opacity: 0.25;
+  }
+  40%,
+  to {
+    opacity: 1;
+  }
+}
+
+/* 人与样片 */
+.face {
+  flex: none;
+  display: inline-block;
+  width: var(--face);
+  height: var(--face);
+  border-radius: var(--radius-full);
+  background: var(--indigo-tint) url(../art/faces.webp) no-repeat;
+  background-size: 400% 300%;
+}
+.face.guest {
+  display: inline-grid;
+  place-items: center;
+  background: var(--indigo-tint);
+  color: var(--indigo);
+  font-weight: 600;
+}
+.faces {
+  display: inline-flex;
+}
+.faces .face + .face {
+  margin-left: calc(var(--space-8) * -1);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  text-align: left;
+}
+.person b {
+  display: block;
+  font: var(--text-name);
+}
+.shot,
+.stillTile {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-picture);
+  overflow: hidden;
+}
+.shot > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 300% 400%;
+}
+.frames {
+  background-image: url(../art/frames.webp);
+}
+.extra {
+  background-image: url(../art/extra.webp);
+}
+.stillTile {
+  background-size: 300% 200%;
+}
+.lesson {
+  background-image: url(../art/lesson.webp);
+}
+.interview {
+  background-image: url(../art/interview.webp);
+}
+.score {
+  font: var(--text-score);
+  text-align: right;
+  white-space: nowrap;
+}
+.score small {
+  font: var(--text-caption);
+}
+.badge {
+  font: var(--text-small);
+  font-weight: 500;
+  color: var(--indigo);
+}
+.badge.gray,
+.badge.blue {
+  color: var(--ink-muted);
+}
+.badge.amber,
+.badge.red {
+  color: var(--decide);
+}
+.criteria {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px var(--space-12);
+}
+.criteria dt {
+  color: var(--ink-muted);
+}
+
+/* 一组内容：用线隔开，不用卡片。 */
+.block,
+.paperBox {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-20) 0;
+  border-top: 1px solid var(--line);
+}
+.paperBox > form {
+  margin: 0;
+}
+.rows > li {
+  border-top: 1px solid var(--line);
+}
+.rows > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-12) var(--space-24);
+}
+.facts b {
+  display: block;
+}
+.notice,
+.warn {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--side);
+}
+.warn {
+  background: var(--decide-tint);
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  padding: var(--space-24) 0;
+}
+.track,
+.jMeter {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--line);
+  overflow: hidden;
+}
+.track i,
+.jMeter i {
+  display: block;
+  height: 100%;
+  background: var(--indigo);
+}
+.track.over i {
+  background: var(--decide);
+}
+.tablebox {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 10px var(--space-12) 10px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  font: var(--text-small);
+  color: var(--ink-muted);
+}
+details summary {
+  min-height: var(--size-control);
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.choice {
+  display: block;
+  width: 100%;
+  padding: 14px var(--space-16);
+  font-weight: 400;
+  text-align: left;
+}
+.choice > span {
+  display: block;
+  font: var(--text-small);
+  color: var(--ink-muted);
+}
+.choice.chosen {
+  border-color: var(--indigo);
+  background: var(--indigo-tint);
+}
+.sourceRow {
+  padding: var(--space-12) 0;
+  border-top: 1px solid var(--line);
+}
+.proofLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-16);
+  padding: var(--space-12) 0;
+  border-top: 1px solid var(--line);
+}

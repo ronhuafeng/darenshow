@@ -1,0 +1,160 @@
+.judge,
+.stuck {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-20);
+  min-width: 0;
+}
+.judge h2,
+.stuck h2 {
+  font: var(--text-title);
+}
+.judge form {
+  width: 100%;
+}
+.decide-row {
+  width: 100%;
+}
+.decide-row button {
+  min-height: var(--size-decide);
+}
+.decide-row .primary {
+  flex: 1 1 130px;
+}
+.lineup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12) var(--space-24);
+  width: 100%;
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--line);
+}
+.lineup li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lineup b {
+  display: block;
+}
+.situation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 var(--space-24);
+  border-top: 1px solid var(--ink);
+}
+.situation button {
+  display: block;
+  padding: var(--space-16) 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+}
+.situation b {
+  display: block;
+  font: var(--text-figure);
+}
+.situation button:hover b {
+  color: var(--indigo);
+}
+.sectionHead {
+  padding-bottom: var(--space-8);
+}
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 110px;
+  align-items: center;
+  gap: var(--space-8) var(--space-24);
+  min-height: 80px;
+  padding: var(--space-12) 0;
+}
+.job .actions {
+  justify-content: flex-end;
+}
+.process {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-20);
+  font: var(--text-small);
+  color: var(--ink-muted);
+}
+.process [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.wDetails p {
+  padding: 6px 0;
+}
+.huntGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 0 var(--space-36);
+  align-items: start;
+}
+.searchForm {
+  border-top-color: var(--ink);
+}
+.huntCheck {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.costPreview b {
+  font: var(--text-figure);
+}
+.coverH > span + span {
+  display: block;
+  margin-top: var(--space-8);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.inset {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: start;
+}
+.jumpLink {
+  padding: 0;
+  border: 0;
+  color: var(--indigo);
+  text-align: left;
+}
+.ledgerGrid .primary {
+  justify-self: start;
+}
+.page-ledger .inset {
+  justify-items: stretch;
+  gap: 0;
+}
+@media (max-width: 900px) {
+  .huntGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .job {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .job > .plain {
+    grid-column: 1 / -1;
+  }
+  .situation {
+    grid-template-columns: 1fr 1fr;
+  }
+  .situation button {
+    padding: var(--space-12) 0;
+  }
+  .decide-row {
+    flex-wrap: nowrap;
+  }
+  .decide-row button {
+    flex: 1;
+    padding: 0 var(--space-8);
+    white-space: nowrap;
+  }
+  .decide-row .primary {
+    flex: 1.4 1 0;
+  }
+}

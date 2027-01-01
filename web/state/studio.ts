@@ -56,6 +56,7 @@ export type Sheet =
   | { kind: 'job'; id: number }
   | { kind: 'huntPlan'; job: Job }
   | { kind: 'permissions' }
+  | { kind: 'more' }
   | { kind: 'creator'; id: number; part: number }
   | { kind: 'seat'; id: number }
   | { kind: 'comparison' }
@@ -172,10 +173,9 @@ export interface State {
   chat: Chat[];
   pending: PendingPlan | null;
   undo: Project[];
-  toast: { text: string; n: number } | null;
-  menuOpen: boolean;
+  toast: { text: string; n: number; undoable: boolean } | null;
+  /** 助手展开着对话。 */
   agentOpen: boolean;
-  agentHidden: boolean;
   jobFilter: JobStatus | 'all' | 'more';
   hunt: { job: number | null; draft: string };
   reel: Reel;
@@ -228,9 +228,7 @@ let state: State = {
   ...load(),
   page: 'hub',
   toast: null,
-  menuOpen: false,
   agentOpen: false,
-  agentHidden: false,
   tagGroup: 'P',
   intake: {},
 };
@@ -266,8 +264,9 @@ export function taskIn(s: State): Task {
 export const project = (): Project => projectOf(state);
 export const currentTask = (): Task => taskIn(state);
 
-export const say = (text: string): void =>
-  update({ toast: { text, n: (state.toast?.n ?? 0) + 1 } });
+/** undoable 时提示里带「撤销」。 */
+export const say = (text: string, undoable = false): void =>
+  update({ toast: { text, undoable, n: (state.toast?.n ?? 0) + 1 } });
 export const openSheet = (sheet: Sheet): void => update({ sheet });
 export const closeSheet = (): void =>
   update({ sheet: null, intakeStage: null });
@@ -317,7 +316,8 @@ export function commit(
     intakeStage: null,
     ...view,
   });
-  say(save() ? message : '浏览器存储受限，本次修改仅在当前页面生效。');
+  const saved = save();
+  say(saved ? message : '浏览器存储受限，本次修改仅在当前页面生效。', saved);
 }
 
 export function undo(): void {
@@ -347,7 +347,6 @@ export function go(page: Page, idx = state.idx): void {
     pair: [],
     sheet: null,
     intakeStage: null,
-    menuOpen: false,
     agentOpen: false,
     ...(page === 'hub' ? { jobFilter: 'all' as const } : {}),
     ...(page === 'connect'
@@ -379,8 +378,4 @@ export function resetDemo(): void {
   switchProject(0);
 }
 
-/** 这些页面用满宽度，助手改为浮层。 */
-export const isWide = (page: Page): boolean =>
-  ['hub', 'hunt', 'film', 'crm', 'memory', 'ledger'].includes(page);
-export const openAgent = (): void =>
-  update({ agentHidden: false, agentOpen: true, menuOpen: false });
+export const openAgent = (): void => update({ agentOpen: true });

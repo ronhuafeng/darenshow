@@ -96,6 +96,16 @@ export function evaluate(p: Project, t: Task, id: number): Verdict {
   };
 }
 
+/** 已成立的原作件数，满两件才能入围。 */
+export function provenWorks(p: Project, t: Task, id: number): 0 | 1 | 2 {
+  const key = reviewKey(t, id);
+  if (p.studio.blocks[key]) return 1;
+  if (p.review[key]) return 2;
+  const c = creator(id);
+  if (c.skills[0] !== t.codes[2]) return 0;
+  return c.issue === 'evidence' ? 1 : 2;
+}
+
 /** 内部库里有相关能力的人，有分的在前，其次待补证。 */
 export function candidates(p: Project, t: Task): Candidate[] {
   const rank = (c: Candidate) => c.score ?? (c.status === 'need' ? -1 : -2);

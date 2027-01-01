@@ -1,16 +1,3 @@
-import {
-  ArrowRight,
-  Check,
-  FileText,
-  Film,
-  Lightbulb,
-  ListChecks,
-  ListPlus,
-  MessagesSquare,
-  PencilLine,
-  UserPlus,
-  UserRound,
-} from 'lucide-react';
 import { useState } from 'react';
 import { presets, term } from '../../src/domain/catalog.ts';
 import {
@@ -191,10 +178,7 @@ export function ProfileSheet({
         </p>
       ))}
       {!applied.length && <small>暂无自荐。</small>}
-      <Button
-        icon={ListChecks}
-        onClick={() => openSheet({ kind: 'applications' })}
-      >
+      <Button onClick={() => openSheet({ kind: 'applications' })}>
         检查自荐资料
       </Button>
     </>,
@@ -205,32 +189,19 @@ export function ProfileSheet({
       size="wide"
       foot={
         <>
-          <Button icon={Film} onClick={() => openFilm(id, 0, index)}>
-            视频理解
-          </Button>
-          <Button
-            icon={MessagesSquare}
-            onClick={() => openSheet({ kind: 'deal', id })}
-          >
+          <Button onClick={() => openFilm(id, 0, index)}>视频理解</Button>
+          <Button onClick={() => openSheet({ kind: 'deal', id })}>
             商务跟进
           </Button>
-          <Button
-            icon={Lightbulb}
-            kind="tint"
-            onClick={() => openSheet({ kind: 'reverse', id })}
-          >
+          <Button onClick={() => openSheet({ kind: 'reverse', id })}>
             反向策划
           </Button>
           {inPool(p, id) ? (
-            <Button
-              icon={Check}
-              kind="primary"
-              onClick={() => viewSeat(index, id)}
-            >
+            <Button kind="primary" onClick={() => viewSeat(index, id)}>
               核验与入围
             </Button>
           ) : (
-            <Button icon={UserPlus} kind="primary" onClick={() => joinPool(id)}>
+            <Button kind="primary" onClick={() => joinPool(id)}>
               登记线索
             </Button>
           )}
@@ -281,10 +252,7 @@ export function DealSheet({ id }: { id: number }) {
       size="compact"
       foot={
         <>
-          <Button
-            icon={PencilLine}
-            onClick={() => openSheet({ kind: 'message', id })}
-          >
+          <Button onClick={() => openSheet({ kind: 'message', id })}>
             拟邀约
           </Button>
           <Submit form="deal">保存跟进</Submit>
@@ -423,9 +391,7 @@ export function ApplySheet({ id, form }: { id: number; form: number }) {
       size="wide"
       foot={
         <>
-          <Button icon={FileText} onClick={fillSample}>
-            填入示例
-          </Button>
+          <Button onClick={fillSample}>填入示例</Button>
           <Submit form="apply">提交审核</Submit>
         </>
       }
@@ -482,7 +448,6 @@ export const AppliedSheet = () => (
       <>
         <Button onClick={closeSheet}>完成</Button>
         <Button
-          icon={ArrowRight}
           kind="primary"
           onClick={() => openSheet({ kind: 'applications' })}
         >
@@ -502,7 +467,6 @@ export function ApplicationsSheet() {
       title="自荐与补证审核"
       foot={
         <Button
-          icon={UserPlus}
           kind="primary"
           onClick={() => openSheet({ kind: 'apply', id: 3, form: -1 })}
         >
@@ -536,7 +500,6 @@ export function ApplicationsSheet() {
             {x.state === '待审核' ? (
               <>
                 <Button
-                  icon={Check}
                   kind="primary"
                   disabled={!x.two}
                   onClick={() => approveApplication(i)}
@@ -544,7 +507,6 @@ export function ApplicationsSheet() {
                   核实资料
                 </Button>
                 <Button
-                  icon={ListPlus}
                   onClick={() =>
                     openSheet({ kind: 'rejectApplication', form: i })
                   }
@@ -554,7 +516,6 @@ export function ApplicationsSheet() {
               </>
             ) : x.state === '待补交' ? (
               <Button
-                icon={UserRound}
                 onClick={() => openSheet({ kind: 'apply', id: x.id, form: i })}
               >
                 模拟达人补交
@@ -562,17 +523,13 @@ export function ApplicationsSheet() {
             ) : (
               <>
                 <Button
-                  icon={UserRound}
                   onClick={() =>
                     openSheet({ kind: 'profile', id: x.id, index: 0, tab: 0 })
                   }
                 >
                   查看档案
                 </Button>
-                <Button
-                  icon={MessagesSquare}
-                  onClick={() => openSheet({ kind: 'deal', id: x.id })}
-                >
+                <Button onClick={() => openSheet({ kind: 'deal', id: x.id })}>
                   跟进报价
                 </Button>
               </>

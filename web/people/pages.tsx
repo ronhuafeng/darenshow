@@ -1,15 +1,3 @@
-import {
-  ChevronRight,
-  Copy,
-  ListChecks,
-  MessagesSquare,
-  PencilLine,
-  Plus,
-  Radar,
-  ScanLine,
-  Search,
-  UserPlus,
-} from 'lucide-react';
 import { useState } from 'react';
 import { term } from '../../src/domain/catalog.ts';
 import { creators } from '../../src/domain/creators.ts';
@@ -60,33 +48,22 @@ export function Library() {
         title="达人档案"
         note="打开档案，核对能力、受众、报价和合作记录。"
       >
-        <Button
-          icon={ListChecks}
-          onClick={() => openSheet({ kind: 'applications' })}
-        >
+        <Button onClick={() => openSheet({ kind: 'applications' })}>
           自荐审核
         </Button>
         <Button
-          icon={UserPlus}
           kind="primary"
           onClick={() => openSheet({ kind: 'apply', id: 3, form: -1 })}
         >
           达人自荐
         </Button>
-        <Button icon={Copy} onClick={() => go('connect')}>
-          抖音接入
-        </Button>
-        <Button
-          icon={ScanLine}
-          kind="soft"
-          onClick={() => openSheet({ kind: 'reference' })}
-        >
+        <Button onClick={() => go('connect')}>抖音接入</Button>
+        <Button onClick={() => openSheet({ kind: 'reference' })}>
           以图找人
         </Button>
       </Heading>
       <div className="tools">
         <div className="row searchcell">
-          <Search size={18} aria-hidden />
           <input
             aria-label="搜索达人档案"
             placeholder="搜昵称、城市、能力或作品"
@@ -124,7 +101,6 @@ export function Library() {
               <small>{c.skills.map(term).join(' / ')}</small>
             </span>
             <b>{money(feeOf(p, c.id))}</b>
-            <ChevronRight size={16} aria-hidden />
           </button>
         ))}
         {!shown.length && <Empty>没有匹配的记录。</Empty>}
@@ -154,13 +130,8 @@ export function Crm() {
         title="商务跟进"
         note="主推、备选和已建立联系的达人。仅记录模拟沟通，不发送消息。"
       >
-        <Button
-          icon={MessagesSquare}
-          onClick={() => openSheet({ kind: 'inbox' })}
-        >
-          协作收件箱
-        </Button>
-        <Button icon={Plus} kind="primary" onClick={add}>
+        <Button onClick={() => openSheet({ kind: 'inbox' })}>协作收件箱</Button>
+        <Button kind="primary" onClick={add}>
           新增跟进
         </Button>
       </Heading>
@@ -218,8 +189,6 @@ export function Crm() {
               <div className="actions">
                 {lost ? (
                   <Button
-                    icon={Radar}
-                    kind="tint"
                     onClick={() =>
                       openSheet({
                         kind: 'plans',
@@ -233,17 +202,13 @@ export function Crm() {
                   </Button>
                 ) : (
                   <Button
-                    icon={PencilLine}
                     kind="text"
                     onClick={() => openSheet({ kind: 'message', id })}
                   >
                     拟邀约
                   </Button>
                 )}
-                <Button
-                  icon={MessagesSquare}
-                  onClick={() => openSheet({ kind: 'deal', id })}
-                >
+                <Button onClick={() => openSheet({ kind: 'deal', id })}>
                   跟进
                 </Button>
               </div>
@@ -251,13 +216,7 @@ export function Crm() {
           );
         })}
         {!shown.length && (
-          <Empty
-            action={
-              <Button icon={Plus} onClick={add}>
-                新增跟进
-              </Button>
-            }
-          >
+          <Empty action={<Button onClick={add}>新增跟进</Button>}>
             暂无此阶段的人选
           </Empty>
         )}

@@ -118,13 +118,15 @@ export function reviewClip(verdict: ClipVerdict): void {
   });
 }
 
-export function saveEvidence(
-  verdict: ClipVerdict,
-  d: { source: string; from: string; to: string; note: string },
-): void {
-  const { id, part, job: jobId } = getState().reel;
-  const { job, task: t } = reelContext();
-  const key = reviewKey(t, id);
+export interface Evidence {
+  source: string;
+  from: string;
+  to: string;
+  note: string;
+}
+/** 视频理解页的复核：校验填写的时间，再记录。 */
+export function saveEvidence(verdict: ClipVerdict, d: Evidence): void {
+  const { id, part, job } = getState().reel;
   if (
     !isTimecode(d.from) ||
     !isTimecode(d.to) ||
@@ -135,6 +137,20 @@ export function saveEvidence(
     return say('请在当前作品的时间范围内标记。');
   if (part === LOCAL && seconds(d.to) > Math.ceil(movie?.duration ?? 0))
     return say('结束时间超出视频时长。');
+  recordEvidence(id, job, verdict, d);
+  if (findJob(project(), job)?.status === 'wait') openJob(job);
+}
+
+/** 记下对一段作品的判断，并更新它所属的寻人任务。 */
+export function recordEvidence(
+  id: number,
+  jobId: number,
+  verdict: ClipVerdict,
+  d: Evidence,
+): void {
+  const job = findJob(project(), jobId);
+  const t = (job && taskOf(project(), job)) ?? currentTask();
+  const key = reviewKey(t, id);
   const range = d.from + '–' + d.to;
   const state = { yes: '认可片段', need: '需要补证', no: '已否决' }[verdict];
   const probing = !!job?.probe;
@@ -194,7 +210,6 @@ export function saveEvidence(
       j.reason = ok || probing ? 'review' : 'extra';
     }
   });
-  if (findJob(project(), jobId)?.status === 'wait') openJob(jobId);
 }
 
 function grabFrame(v: HTMLVideoElement): {

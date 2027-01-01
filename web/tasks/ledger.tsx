@@ -1,4 +1,3 @@
-import { ChevronRight, Copy, SlidersHorizontal } from 'lucide-react';
 import { money } from '../../src/domain/format.ts';
 import { findJob, scopes, usedCost } from '../../src/domain/jobs.ts';
 import { type Level, levelNames } from '../../src/domain/project.ts';
@@ -39,15 +38,10 @@ export function Ledger() {
         title="数据与权限"
         note="按项目核算模拟取数成本，授权范围由你决定。"
       >
-        <Button
-          icon={SlidersHorizontal}
-          onClick={() => openSheet({ kind: 'permissions' })}
-        >
+        <Button onClick={() => openSheet({ kind: 'permissions' })}>
           智能体授权
         </Button>
-        <Button icon={Copy} kind="primary" onClick={() => go('connect')}>
-          抖音接入
-        </Button>
+        <Button onClick={() => go('connect')}>抖音接入</Button>
       </Heading>
       <div className="two ledgerGrid">
         <div className="block">
@@ -114,11 +108,7 @@ export function Ledger() {
             </div>
             <div className="actions">
               {money(c.amount)}
-              <Button
-                icon={ChevronRight}
-                kind="text"
-                onClick={() => openJob(c.job)}
-              >
+              <Button kind="text" onClick={() => openJob(c.job)}>
                 查看任务
               </Button>
             </div>
