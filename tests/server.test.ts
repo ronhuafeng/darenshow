@@ -261,6 +261,93 @@ test('寻人：暂停后后台不再推进', async () => {
   assert.equal(body.project.studio.jobs[0]?.step, 1);
   assert.equal(body.project.studio.charges.length, 0);
 });
+test('寻人：任务换版后停下，不再写入记录，撤销换版后接着做', async () => {
+  const { admin, id } = await fresh();
+  await admin.act(id, 'start_hunt', {
+    uid: 1,
+    goal: '反过来教爸妈',
+    max: 6000,
+  });
+  const queued = async () =>
+    (await kit.db.query('select 1 from job_runs where project = $1', [id]))
+      .length;
+  assert.equal(await queued(), 1);
+  const changed = await admin.act(id, 'save_brief', {
+    title: '测试项目',
+    brief: '自测',
+    people: '亲子家庭',
+    city: '济南',
+    date: '2027-03-20',
+    goal: '兴趣',
+    budget: 12000,
+  });
+  assert.equal(changed.status, 200);
+  assert.equal(await queued(), 0);
+  // 升级前已经排在队列里的，领取后也只清掉，不写记录。
+  await kit.db.query('insert into job_runs (project, job) values ($1, 1)', [
+    id,
+  ]);
+  await kit.drain();
+  assert.equal(await queued(), 0);
+  const now = await admin.call('GET', `/v1/projects/${id}`);
+  assert.equal(now.body.version, changed.body.version);
+  assert.equal(now.body.project.studio.charges.length, 0);
+
+  await admin.call('POST', `/v1/projects/${id}/undo`);
+  assert.equal(await queued(), 1);
+  await kit.drain();
+  const after = await admin.call('GET', `/v1/projects/${id}`);
+  assert.equal(after.body.project.studio.jobs[0]?.reason, 'review');
+});
+
+test('撤权：受影响的项目都通知页面重读，不算别人的改动', async () => {
+  const one = await fresh();
+  const two = await fresh();
+  const same = await fresh();
+  const reviewer = await kit.signIn('reviewer');
+  const { admin } = one;
+  const versionOf = async (id: number) =>
+    (await admin.call('GET', `/v1/projects/${id}`)).body.version;
+  const body = {
+    uid: 1,
+    raw: '平台,抖音ID,抖音昵称\n抖音,0000001,合成一',
+    src: 'own',
+    captured: today(),
+    mapping: { kind: 'old', key: 1, name: 2, platform: 0 },
+  };
+  for (const { id } of [one, two]) {
+    await admin.call('POST', `/v1/projects/${id}/intake/import`, body);
+    await admin.call('POST', `/v1/projects/${id}/intake/proof`, {
+      uid: 1,
+      key: 'old|0000001',
+      proof: { ...sampleProof(0, { must: 'x' } as never), rights: 'G-ECHO005' },
+    });
+  }
+  const before = [await versionOf(one.id), await versionOf(two.id)];
+  const untouched = await versionOf(same.id);
+  // 另一个人从别的项目撤权，重复撤也不出错。
+  for (let i = 0; i < 2; i++) {
+    const r = await reviewer.call('POST', '/v1/projects/1/intake/withdraw', {
+      grant: 'G-ECHO005',
+    });
+    assert.equal(r.status, 200);
+  }
+  assert.ok((await versionOf(one.id)) > (before[0] ?? 0));
+  assert.ok((await versionOf(two.id)) > (before[1] ?? 0));
+  assert.equal(await versionOf(same.id), untouched);
+  // 正在编辑的人不会因此收到冲突，也仍能撤销自己的改动。
+  const saved = await admin.act(
+    one.id,
+    'save_version',
+    { title: '照常保存' },
+    { version: before[0] ?? 0 },
+  );
+  assert.equal(saved.status, 200);
+  assert.equal(
+    (await admin.call('POST', `/v1/projects/${one.id}/undo`)).status,
+    200,
+  );
+});
 
 test('授权：跨项目撤权，重复导入不能恢复', async () => {
   const one = await fresh();
@@ -513,6 +600,9 @@ test('助手：可以停下，出错时不泄露细节，都能接着问', async
 
 test('审计：记录谁做了什么和被拒绝的访问，不含密码和令牌', async () => {
   const admin = await kit.signIn('admin');
+  await admin.call('POST', '/v1/projects/1/tokens', { name: '审计' });
+  const viewer = await kit.signIn('viewer');
+  assert.equal((await viewer.call('GET', '/v1/projects/2')).status, 404);
   const { body } = await admin.call<{ action: string; outcome: string }[]>(
     'GET',
     '/v1/audit',

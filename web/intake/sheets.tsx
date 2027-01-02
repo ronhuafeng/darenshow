@@ -255,10 +255,18 @@ export function MappingSheet() {
   );
 }
 
-export function IntakeReviewSheet({ index }: { index: number }) {
+export function IntakeReviewSheet({ index: opened }: { index: number }) {
+  // 名单会随别人的改动刷新，序号可能变，所以认编号。
+  const [key] = useState(() => pool()[opened]?.key);
+  const index = pool().findIndex((x) => x.key === key);
   const row = pool()[index];
   const [d, setForm] = useState<ProofForm>(row?.proof ?? {});
-  if (!row) return null;
+  if (!row)
+    return (
+      <Sheet title="这条记录已不在名单里" size="compact" foot={<CloseButton />}>
+        <p>可能已被移除，或授权已撤销。</p>
+      </Sheet>
+    );
   const t = currentTask();
   const demo = row.src === 'demo';
   const result = assessRow({ ...row, proof: d }, true);

@@ -158,6 +158,48 @@ test('抖音样例：保存在服务端，刷新后还在', async ({ page }) => 
   await expect(page.getByText('杉杉的假期').first()).toBeVisible();
 });
 
+test('撤权：别人开着的页面随即移除，核对不了授权就不导出', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, 'admin');
+  const { title, id } = await ownProject(page);
+  await visit(page, 'douyin');
+  await page.getByRole('button', { name: '试用 5 行样例' }).click();
+  await sheet(page).getByRole('button', { name: '导入可用行' }).click();
+  await page.getByRole('button', { name: '核验资料' }).first().click();
+  await sheet(page).getByRole('button', { name: '填入模拟凭证' }).click();
+  // 撤过的编号不能再用，每次换一个。
+  const grant = `G-FLOW${id}${Date.now()}`;
+  await sheet(page).getByLabel('授权编号').fill(grant);
+  await sheet(page).getByRole('button', { name: '保存核验' }).click();
+  await expect(page.getByText('已保存 · 可内审')).toBeVisible();
+
+  const other = await another(browser, title);
+  await visit(other, 'douyin');
+  const row = other.getByText('杉杉的假期').first();
+  await expect(row).toBeVisible();
+  const download = other.waitForEvent('download');
+  await other.getByRole('button', { name: '导出核验清单' }).click();
+  await download;
+  // 读不到最新授权时不导出。
+  await other.route('**/intake', (r) => r.fulfill({ status: 403, json: {} }));
+  await other.getByRole('button', { name: '导出核验清单' }).click();
+  await expect(other.getByText(/没能核对最新授权/)).toBeVisible();
+  await other.unroute('**/intake');
+
+  await other.getByRole('button', { name: '查看依据' }).click();
+  await expect(sheet(other)).toContainText('杉杉的假期');
+  await page.request.post(`/v1/projects/${id}/intake/withdraw`, {
+    data: { grant, demo: true },
+  });
+  await expect(sheet(other)).toContainText('这条记录已不在名单里');
+  await sheet(other).getByRole('button', { name: '关闭' }).last().click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText('杉杉的假期')).toHaveCount(0);
+  await other.context().close();
+});
+
 test('助手：提议先等确认，应用后可以撤销', async ({ page }) => {
   await signIn(page, 'admin');
   const { id } = await ownProject(page);

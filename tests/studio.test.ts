@@ -287,6 +287,23 @@ test('寻人：伙伴库停用后只查内部库，条件过严时提示缺口',
   tick();
   assert.equal(job(none).reason, 'gap');
 });
+test('寻人：没找到人时继续再查，同一来源只计一次费', () => {
+  saveLedger(99, true);
+  const before = usedCost(project());
+  const id = hunt({ city: '深圳' });
+  tick();
+  tick();
+  assert.equal(job(id).reason, 'gap');
+  for (let i = 0; i < 3; i++) {
+    toggleJob(id);
+    tick();
+    assert.equal(job(id).reason, 'gap');
+  }
+  assert.equal(usedCost(project()), before + 6);
+  const charges = project().studio.charges.filter((c) => c.job === id);
+  assert.equal(charges.length, 1);
+  assert.match(job(id).log.join(), /不再计费/);
+});
 test('寻人：动作和任务不一致时不启动', () => {
   const goal = searchExamples[1]?.goal ?? '';
   assert.equal(

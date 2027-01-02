@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ASSISTANT } from '../domain/format.ts';
+import { statusOf } from '../domain/jobs.ts';
 import {
   demoProject,
   newProject,
@@ -51,6 +52,17 @@ export interface Change {
   jobs?: number[];
   key?: string | undefined;
 }
+/**
+ * 项目内容没变，但导入名单或授权变了：推进版本号，让开着页面的人重新读取。
+ * 不写改动记录，所以不算冲突，也不影响撤销。
+ */
+export const touch = (query: Query, ids: number[]) =>
+  query(
+    `update projects set version = version + 1 where id in
+       (select jsonb_array_elements_text($1::text::jsonb)::integer)`,
+    [json(ids)],
+  );
+
 /** 存下新内容、改动记录和待执行的寻人。调用前要锁住这一行。 */
 export async function store(
   query: Query,
@@ -88,7 +100,10 @@ export async function store(
     [id, KEEP],
   );
   const running = json(
-    next.studio.jobs.filter((j) => j.status === 'run').map((j) => j.id),
+    // 任务换版后旧寻人不再执行；撤销改动、任务复原后会重新排上。
+    next.studio.jobs
+      .filter((j) => statusOf(next, j) === 'run')
+      .map((j) => j.id),
   );
   await query(
     `delete from job_runs where project = $1

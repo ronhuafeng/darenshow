@@ -17,7 +17,7 @@ import {
 } from '../operations/intake.ts';
 import { type Actor, audit, need, reach } from './access.ts';
 import { type Db, json, type Query } from './db.ts';
-import { load } from './projects.ts';
+import { load, touch } from './projects.ts';
 
 interface GrantRow {
   ref: string;
@@ -104,7 +104,12 @@ export const changeIntake = (
     const org = actor.organization;
     // 同组织的登记和撤权排队进行，登记不会盖过刚提交的撤权。
     await query('select 1 from organizations where id = $1 for update', [org]);
-    const done = async (message: string, object = 'project:' + id) => {
+    const done = async (
+      message: string,
+      object = 'project:' + id,
+      touched: number[] = [],
+    ) => {
+      await touch(query, [id, ...touched]);
       await audit(query, actor, 'intake_' + action, object, 'done');
       return message;
     };
@@ -119,14 +124,16 @@ export const changeIntake = (
          do update set revoked_at = coalesce(grants.revoked_at, now())`,
         [org, ref, demo],
       );
-      await query(
+      const removed = await query<{ project: number }>(
         `delete from intake_rows r using projects p
-         where p.id = r.project and p.organization = $1 and r.grant_ref = $2 and r.demo = $3`,
+         where p.id = r.project and p.organization = $1 and r.grant_ref = $2 and r.demo = $3
+         returning r.project`,
         [org, ref, demo],
       );
       return done(
         '已撤权，本组织所有引用此编号的版本已停止使用。已下载的文件须另行处理。',
         'grant:' + ref,
+        removed.map((r) => r.project),
       );
     }
     const { uid } = At.parse(body);
