@@ -11,6 +11,7 @@ export const slugs: Record<Page, string> = {
   crm: 'deals',
   after: 'results',
   library: 'creators',
+  people: 'people',
   ideas: 'ideas',
   memory: 'memory',
   tags: 'tags',

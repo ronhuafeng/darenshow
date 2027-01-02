@@ -22,6 +22,7 @@ import { type AgentOptions, createAgent } from './agent.ts';
 import type { Db } from './db.ts';
 import { changeIntake, intakeView } from './intake.ts';
 import { handleMcp, issueToken } from './mcp.ts';
+import { changePeople, peopleView } from './people.ts';
 import {
   createProject,
   listProjects,
@@ -319,6 +320,14 @@ export async function createApp(db: Db, options: AppOptions) {
     );
   });
 
+  // 达人库
+  app.get('/v1/people', async (req) => peopleView(db, await signedIn(req)));
+  app.post('/v1/people/:action', async (req) => {
+    const actor = await signedIn(req);
+    const { action } = z.object({ action: z.string() }).parse(req.params);
+    return changePeople(db, actor, action, req.body);
+  });
+
   // 项目
   app.get('/v1/projects', async (req) =>
     listProjects(db.query, await signedIn(req)),
@@ -373,7 +382,7 @@ export async function createApp(db: Db, options: AppOptions) {
     });
     const send = (data: unknown) =>
       res.write(`data: ${JSON.stringify(data)}\n\n`);
-    const stop = hub.watch(id, actor.member, send);
+    const stop = hub.watch(id, actor.organization, actor.member, send);
     send({ agent: true });
     // 定时确认仍有权限，被移出项目后断开。
     const check = setInterval(() => {

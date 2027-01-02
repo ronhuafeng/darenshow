@@ -1,8 +1,11 @@
 import type { Db } from './db.ts';
 
-type Listener = (event: { version: number } | { agent: true }) => void;
+type Listener = (
+  event: { version: number } | { people: number } | { agent: true },
+) => void;
 interface Watcher {
   project: number;
+  organization: number;
   member: number;
   listen: Listener;
 }
@@ -12,6 +15,7 @@ export type Hub = ReturnType<typeof createHub>;
 export function createHub(db: Db, every = 600) {
   const watchers = new Set<Watcher>();
   const seen = new Map<number, number>();
+  const seenPeople = new Map<number, number>();
   let busy = false;
   const look = async () => {
     if (busy || !watchers.size) return;
@@ -28,6 +32,21 @@ export function createHub(db: Db, every = 600) {
         seen.set(id, version);
         for (const w of watchers) if (w.project === id) w.listen({ version });
       }
+      const libraries = await db.query<{ id: number; version: number }>(
+        `select id, people_version as version from organizations where id in
+           (select jsonb_array_elements_text($1::text::jsonb)::integer)`,
+        [
+          JSON.stringify([
+            ...new Set([...watchers].map((w) => w.organization)),
+          ]),
+        ],
+      );
+      for (const { id, version } of libraries) {
+        if (seenPeople.get(id) === version) continue;
+        seenPeople.set(id, version);
+        for (const w of watchers)
+          if (w.organization === id) w.listen({ people: version });
+      }
     } catch {
       // 下一轮再查。
     } finally {
@@ -36,10 +55,16 @@ export function createHub(db: Db, every = 600) {
   };
   const timer = setInterval(() => void look(), every);
   return {
-    watch: (project: number, member: number, listen: Listener) => {
-      const watcher = { project, member, listen };
+    watch: (
+      project: number,
+      organization: number,
+      member: number,
+      listen: Listener,
+    ) => {
+      const watcher = { project, organization, member, listen };
       watchers.add(watcher);
       seen.delete(project);
+      seenPeople.delete(organization);
       return () => void watchers.delete(watcher);
     },
     tell: (project: number, member: number) => {
