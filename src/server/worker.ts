@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ASSISTANT } from '../domain/format.ts';
-import { advanceJob, findJob, logJob } from '../domain/jobs.ts';
+import { advanceJob, findJob, logJob, statusOf } from '../domain/jobs.ts';
 import { record } from '../domain/project.ts';
 import type { Db } from './db.ts';
 import { load, store } from './projects.ts';
@@ -47,7 +47,14 @@ const step = (
     );
     const job = findJob(project, jobId);
     // 等锁时任务可能已被暂停、撤销，或租约到期后由别人接手。
-    if (!mine || job?.status !== 'run') return;
+    if (!mine) return;
+    if (!job || statusOf(project, job) !== 'run') {
+      await query('delete from job_runs where project = $1 and job = $2', [
+        id,
+        jobId,
+      ]);
+      return;
+    }
     if (attempts > MAX_ATTEMPTS) {
       job.status = 'hold';
       logJob(job, '连续执行失败，已暂停，请稍后继续。');

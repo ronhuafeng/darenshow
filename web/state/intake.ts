@@ -187,19 +187,20 @@ export function saveProof(index: number, form: ProofForm): void {
       }),
   );
 }
-export const removeRow = (index: number): void =>
+export const removeRow = (index: number): void => {
+  const key = pool()[index]?.key;
   confirmFirst(
     '移除本题记录',
     '这条候选及其核验信息会移除，不改动来源表。',
     '移除',
     () => {
-      const key = pool()[index]?.key;
       change('remove', { key }, () => {
         setPool(pool().filter((x) => x.key !== key));
         return '已移除';
       });
     },
   );
+};
 export const clearPool = (): void =>
   confirmFirst(
     '清空本题核验池',
@@ -258,7 +259,18 @@ export function downloadTemplate(): void {
 }
 export const reportRows = (): Cell[][] =>
   intakeReport(project(), currentTask(), pool(), grants);
+/** 服务端模式先核对最新授权，核对不了就不导出。 */
 export function exportPool(): void {
+  const remote = connected();
+  if (remote)
+    remote
+      .recheck()
+      .then(writePool, () =>
+        say('没能核对最新授权，没有导出。请检查网络后再试。'),
+      );
+  else writePool();
+}
+function writePool(): void {
   const rows = reportRows();
   if (rows.length < 2) return say('没有同时满足内审和导出授权的记录。');
   const t = currentTask();

@@ -159,25 +159,28 @@ export function advanceJob(p: Project, j: Job, manual = false): void {
     logJob(j, '识别「' + term(j.code) + '」 · ' + j.goal);
     j.step = 1;
   } else if (j.step === 1) {
-    const cost = sourceCost(j);
-    if (cost && !s.partners) return waitFor('scope');
+    // 没找到人而停下后可以再查，同一来源已经付过的不再计费。
+    const paid = s.charges.some((c) => c.job === j.id && c.source === j.source);
+    const cost = paid ? 0 : sourceCost(j);
+    if (sourceCost(j) && !s.partners) return waitFor('scope');
     if (cost > j.cap || cost + usedCost(p) > s.cap) return waitFor('cap');
     j.hits = searchMatches(p, j);
-    s.charges.unshift({
-      job: j.id,
-      source: j.source,
-      amount: cost,
-      at: stamp(),
-      count: j.hits.length,
-      reason: '按能力、报价和城市筛选',
-    });
+    if (!paid)
+      s.charges.unshift({
+        job: j.id,
+        source: j.source,
+        amount: cost,
+        at: stamp(),
+        count: j.hits.length,
+        reason: '按能力、报价和城市筛选',
+      });
     logJob(
       j,
       scopes[j.source] +
         ' · 找到 ' +
         j.hits.length +
-        ' 人 · 模拟 ' +
-        money(cost),
+        ' 人 · ' +
+        (paid ? '已取过，不再计费' : '模拟 ' + money(cost)),
     );
     if (!j.hits.length) return waitFor('gap');
     j.step = 2;

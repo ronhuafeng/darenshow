@@ -361,6 +361,8 @@ export interface Backend {
   act: (name: OperationName, input: unknown) => Promise<string>;
   undo: () => Promise<string>;
   intake: (action: string, body: unknown) => Promise<string>;
+  /** 导出前重新读取名单和授权。 */
+  recheck: () => Promise<void>;
   create: (brief: unknown, templates: number[]) => Promise<void>;
   open: (index: number) => void;
 }

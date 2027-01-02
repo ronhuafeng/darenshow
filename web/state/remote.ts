@@ -105,14 +105,18 @@ function receive(d: Loaded): void {
 const refresh = async (id: number): Promise<void> =>
   receive(await call<Loaded>('GET', '/projects/' + id));
 
-async function loadIntake(id: number): Promise<void> {
-  if (getState().remote?.role === 'viewer') return;
+let intakeTurn = 0;
+/** 返回这次读到的内容有没有用上。 */
+async function loadIntake(id: number): Promise<boolean> {
+  if (getState().remote?.role === 'viewer') return true;
+  const turn = ++intakeTurn;
   const d = await call<{
     rows: Record<string, IntakeRow[]>;
     grants: [string, string][];
     demos: [string, string][];
   }>('GET', `/projects/${id}/intake`);
-  if (openId() !== id) return;
+  // 先发的请求可能后到，只用最后一次的，免得撤权的记录又回来。
+  if (openId() !== id || turn !== intakeTurn) return false;
   const stored = new Map(d.grants);
   showGrants(
     createGrants(
@@ -124,6 +128,7 @@ async function loadIntake(id: number): Promise<void> {
     ),
   );
   update({ intake: d.rows });
+  return true;
 }
 
 /** 助手边说边更新。上一次还没取完时只记一笔，取完再取一次。 */
@@ -156,7 +161,10 @@ function listen(id: number): void {
   events?.close();
   const source = new EventSource(`/v1/projects/${id}/events`);
   events = source;
-  source.onopen = () => patch({ offline: false });
+  source.onopen = () => {
+    if (getState().remote?.offline) loadIntake(id).catch(() => undefined);
+    patch({ offline: false });
+  };
   source.onerror = () => {
     if (events !== source) return;
     patch({ offline: true });
@@ -305,6 +313,9 @@ const backend: Backend = {
       await loadIntake(id);
       return message;
     }),
+  recheck: async () => {
+    if (!(await loadIntake(openId()))) throw new Error('名单正在更新');
+  },
   create: (brief, templates) =>
     single('create', async () => {
       const { id } = await call<{ id: number }>('POST', '/projects', {
