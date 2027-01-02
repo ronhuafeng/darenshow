@@ -7,6 +7,7 @@ import { Connect } from '../intake/connect.tsx';
 import { Dictionary, Memories } from '../knowledge/pages.tsx';
 import { Match } from '../lineup/match.tsx';
 import { Roster } from '../lineup/roster.tsx';
+import { People } from '../people/library.tsx';
 import { Crm, Library } from '../people/pages.tsx';
 import { After, Brief, Ideas } from '../projects/pages.tsx';
 import { Button } from '../shared/elements.tsx';
@@ -43,6 +44,7 @@ const pages: Record<Page, ComponentType> = {
   crm: Crm,
   after: After,
   library: Library,
+  people: People,
   ideas: Ideas,
   memory: Memories,
   tags: Dictionary,
@@ -182,7 +184,9 @@ export function App() {
           <small role={s.remote?.offline ? 'status' : undefined}>
             {s.remote?.offline
               ? '连接断开，正在重连。看到的可能不是最新内容'
-              : '交互原型，达人均为虚构'}
+              : page === 'people'
+                ? ''
+                : '交互原型，达人均为虚构'}
           </small>
           <span className="spacer" />
           <Button

@@ -1,11 +1,5 @@
 import { z } from 'zod';
-import {
-  createGrants,
-  grantRef,
-  type Grants,
-  isGrantRef,
-} from '../domain/grants.ts';
-import { GRANT_PREFIX } from '../domain/grants.ts';
+import { grantRef, isGrantRef } from '../domain/grants.ts';
 import { assess, type IntakeRow, intakeScope } from '../domain/intake.ts';
 import type { Project, Task } from '../domain/project.ts';
 import { refuse, taskOf } from '../operations/define.ts';
@@ -17,42 +11,9 @@ import {
 } from '../operations/intake.ts';
 import { type Actor, audit, need, reach } from './access.ts';
 import { type Db, json, type Query } from './db.ts';
+import { openGrants, saveGrants } from './grants.ts';
+import { touchPeople } from './people.ts';
 import { load, touch } from './projects.ts';
-
-interface GrantRow {
-  ref: string;
-  demo: boolean;
-  policy: string | null;
-  revoked: boolean;
-}
-const DEMO_PREFIX = 'demo.';
-/** 本组织的授权，做成规则函数要用的键值形式。 */
-async function grantsOf(
-  query: Query,
-  organization: number,
-): Promise<{ business: Map<string, string>; demos: Map<string, string> }> {
-  const business = new Map<string, string>();
-  const demos = new Map<string, string>();
-  for (const g of await query<GrantRow>(
-    'select ref, demo, policy, revoked_at is not null as revoked from grants where organization = $1',
-    [organization],
-  )) {
-    const [map, key] = g.demo
-      ? [demos, DEMO_PREFIX + g.ref]
-      : [business, GRANT_PREFIX + g.ref];
-    if (g.policy !== null) map.set(key, g.policy);
-    if (g.revoked) map.set(key + '.revoked', 'revoked');
-  }
-  return { business, demos };
-}
-const open = (business: Map<string, string>, demos: Map<string, string>) =>
-  createGrants(
-    {
-      getItem: (k) => business.get(k) ?? null,
-      setItem: (k, v) => void business.set(k, v),
-    },
-    demos,
-  );
 
 /** 所有撤过的编号，demo 也在内。撤权后任何版本都读不到引用它的行。 */
 const LIVE = `not exists (select 1 from grants g
@@ -76,7 +37,7 @@ export async function rowsOf(
 export async function intakeView(db: Db, actor: Actor, project: number) {
   await reach(db.query, actor, project);
   need(actor, 'reviewer');
-  const { business, demos } = await grantsOf(db.query, actor.organization);
+  const { business, demos } = await openGrants(db.query, actor.organization);
   return {
     rows: await rowsOf(db.query, actor.organization, project),
     grants: [...business],
@@ -130,6 +91,11 @@ export const changeIntake = (
          returning r.project`,
         [org, ref, demo],
       );
+      await query(
+        'delete from people where organization = $1 and grant_ref = $2 and demo = $3',
+        [org, ref, demo],
+      );
+      await touchPeople(query, org);
       return done(
         '已撤权，本组织所有引用此编号的版本已停止使用。已下载的文件须另行处理。',
         'grant:' + ref,
@@ -163,21 +129,9 @@ export const changeIntake = (
       }
       case 'proof': {
         const input = ProofInput.parse(body);
-        const { business, demos } = await grantsOf(query, org);
-        const before = new Map([...business, ...demos]);
-        const grants = open(business, demos);
+        const { grants, before, ...maps } = await openGrants(query, org);
         const next = saveRowProof(rows, input, grants);
-        for (const [map, demo, prefix] of [
-          [business, false, GRANT_PREFIX],
-          [demos, true, DEMO_PREFIX],
-        ] as const)
-          for (const [key, policy] of map)
-            if (!before.has(key))
-              await query(
-                `insert into grants (organization, ref, demo, policy) values ($1, $2, $3, $4)
-                 on conflict do nothing`,
-                [org, key.slice(prefix.length), demo, policy],
-              );
+        await saveGrants(query, org, maps, before);
         await save(next);
         const saved = next.find((x) => x.key === input.key);
         if (!saved) return done('该编号已撤权，这条记录已移除。');
@@ -209,8 +163,7 @@ export async function intakeForAgent(
 ) {
   const scope = intakeScope(p, t);
   const rows = (await rowsOf(query, organization, p.id, scope))[scope] ?? [];
-  const { business, demos } = await grantsOf(query, organization);
-  const grants: Grants = open(business, demos);
+  const { grants } = await openGrants(query, organization);
   const missing: Record<string, number> = {};
   const counts: Record<string, number> = {};
   const readable = [];

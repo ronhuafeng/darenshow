@@ -47,6 +47,11 @@ import { Button, CloseButton } from '../shared/elements.tsx';
 import { Area } from '../shared/form.tsx';
 import { Sheet } from '../shared/sheet.tsx';
 import type { Sheet as SheetState } from '../state/studio.ts';
+import {
+  PeopleImportSheet,
+  PersonFormSheet,
+  PersonSheet,
+} from '../people/person-sheets.tsx';
 import { HuntPlanSheet } from '../tasks/hunt.tsx';
 import { JobSheet } from '../tasks/job-sheet.tsx';
 import { PermissionsSheet } from '../tasks/ledger.tsx';
@@ -176,6 +181,12 @@ export function OpenSheet({ sheet: x }: { sheet: SheetState }) {
       return <ImportSheet src={x.src} raw={x.raw} captured={x.captured} />;
     case 'intakeMapping':
       return <MappingSheet />;
+    case 'person':
+      return <PersonSheet key={x.id} id={x.id} />;
+    case 'personForm':
+      return <PersonFormSheet key={x.form} id={x.id} form={x.form} />;
+    case 'peopleImport':
+      return <PeopleImportSheet />;
     case 'intakeReview':
       return <IntakeReviewSheet key={x.index} index={x.index} />;
     case 'intakeGuide':

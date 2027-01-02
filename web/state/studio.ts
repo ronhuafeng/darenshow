@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { ImportedRow, Person } from '../../src/domain/people.ts';
 import type { Shoot } from '../../src/domain/catalog.ts';
 import type { Standing } from '../../src/domain/eligibility.ts';
 import { createGrants } from '../../src/domain/grants.ts';
@@ -30,6 +31,7 @@ export type Page =
   | 'crm'
   | 'after'
   | 'library'
+  | 'people'
   | 'ideas'
   | 'memory'
   | 'tags'
@@ -46,6 +48,7 @@ export const pageNames: Record<Page, string> = {
   crm: '商务跟进',
   after: '交付复盘',
   library: '达人档案',
+  people: '达人库',
   ideas: '创意征集',
   memory: '组织记忆',
   tags: '标签与案例',
@@ -56,6 +59,8 @@ export const pageNames: Record<Page, string> = {
 export type FreeformKind =
   'exclude' | 'ask' | 'decline' | 'call' | 'pitch' | 'snap' | 'result';
 export type ClipVerdict = 'yes' | 'need' | 'no';
+
+export type PersonForm = 'grant' | 'work' | 'reply' | 'follow' | 'outcome';
 
 /** 当前打开的弹窗，一次只有一个。 */
 export type Sheet =
@@ -110,7 +115,10 @@ export type Sheet =
   | { kind: 'intakeMapping' }
   | { kind: 'intakeReview'; index: number }
   | { kind: 'intakeGuide' }
-  | { kind: 'intakeWithdraw' };
+  | { kind: 'intakeWithdraw' }
+  | { kind: 'person'; id: number }
+  | { kind: 'personForm'; id: number; form: PersonForm }
+  | { kind: 'peopleImport' };
 
 export type GridFilter = 'all' | Standing | 'selected' | 'other';
 export type GridSort = 'score' | 'price' | 'reach' | 'local';
@@ -227,6 +235,11 @@ export interface State {
   intake: Record<string, IntakeRow[]>;
   intakeStage: IntakeStage | null;
   intakeView: { filter: IntakeFilter; page: number };
+  /** 达人库，只在服务端模式有。还没读到时为 null。 */
+  people: Person[] | null;
+  peopleFailed: boolean;
+  /** 在达人库里为哪条任务找人、单条最高价。 */
+  seek: { task: number; max: number };
   /** 服务端模式下的登录信息和版本，演示模式为 null。 */
   remote: Remote | null;
   /** 还不能打开项目的原因，null 表示可以。演示模式始终为 null。 */
@@ -249,6 +262,7 @@ const freshWorkspace = {
   memory: { kind: '全部', query: '' },
   intakeStage: null,
   intakeView: { filter: '', page: 0 },
+  seek: { task: 0, max: 0 },
 } satisfies Partial<State>;
 
 /** 由服务端提供的页面带有这个标记，此时不读写浏览器里的演示项目。 */
@@ -283,6 +297,8 @@ let state: State = {
   agentOpen: false,
   tagGroup: 'P',
   intake: {},
+  people: null,
+  peopleFailed: false,
   remote: null,
   gate: serverMode ? 'checking' : null,
 };
@@ -357,10 +373,17 @@ export function change(edit: (p: Project) => void): void {
 }
 
 /** 服务端模式下由 remote.ts 接管，演示模式为 null。 */
+export interface PeopleChanged {
+  message: string;
+  /** 导入时每一行的去向。 */
+  rows?: ImportedRow[];
+}
 export interface Backend {
   act: (name: OperationName, input: unknown) => Promise<string>;
   undo: () => Promise<string>;
   intake: (action: string, body: unknown) => Promise<string>;
+  loadPeople: () => Promise<void>;
+  people: (action: string, body: unknown) => Promise<PeopleChanged>;
   /** 导出前重新读取名单和授权。 */
   recheck: () => Promise<void>;
   create: (brief: unknown, templates: number[]) => Promise<void>;

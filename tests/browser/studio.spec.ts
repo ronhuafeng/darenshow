@@ -26,6 +26,7 @@ const places: [string, string][] = [
   ['deals', '商务跟进'],
   ['results', '交付复盘'],
   ['creators', '达人档案'],
+  ['people', '达人库'],
   ['ideas', '创意征集'],
   ['memory', '组织记忆'],
   ['tags', '标签与案例'],
@@ -193,7 +194,7 @@ test('手机：全部页面都能从「更多」进入', async ({ page, isMobile
   test.skip(!isMobile, '只在窄屏有');
   await page.goto('/#tasks');
   await page.getByRole('button', { name: '更多' }).click();
-  await expect(sheet(page).getByRole('link')).toHaveCount(14);
+  await expect(sheet(page).getByRole('link')).toHaveCount(15);
   await sheet(page).getByRole('link', { name: '交付复盘' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('交付复盘');
 });

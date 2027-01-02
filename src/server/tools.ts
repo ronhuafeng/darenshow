@@ -13,6 +13,7 @@ import { type Read, reads } from '../operations/reads.ts';
 import { type Actor, audit, Denied, need, reach } from './access.ts';
 import { type Db, json } from './db.ts';
 import { intakeForAgent } from './intake.ts';
+import { peopleForAgent } from './people.ts';
 import { load, operate, preview } from './projects.ts';
 
 export interface Tool {
@@ -25,6 +26,11 @@ export interface Tool {
 const INTAKE = 'intake_status';
 const IntakeInput = z.object({
   uid: z.number().int().describe('拍摄任务的 uid'),
+});
+const PEOPLE = 'match_people';
+const PeopleInput = z.object({
+  uid: z.number().int().describe('拍摄任务的 uid'),
+  max: z.number().min(0).default(0).describe('单条最高价，单位元；0 为不限'),
 });
 const schema = (s: z.ZodType): Record<string, unknown> => {
   const { $schema: _, ...rest } = z.toJSONSchema(s, { io: 'input' });
@@ -52,6 +58,14 @@ export async function listTools(
     description:
       '名单核验情况。一条任务的抖音导入名单有多少条、各缺什么。只有数量，不含昵称和标识。',
     inputSchema: schema(IntakeInput),
+    readOnly: true,
+  });
+  list.push({
+    name: PEOPLE,
+    title: '从达人库找人',
+    description:
+      '从达人库找人。按一条拍摄任务，列出真实达人库里先看谁、各符合什么、还不知道什么。用编号指代，不含昵称。search_creators 查的是虚构的演示达人，不是这个库。',
+    inputSchema: schema(PeopleInput),
     readOnly: true,
   });
   if (project.studio.level === 1) return list;
@@ -101,6 +115,11 @@ export async function callTool(
       project,
       taskOf(project, uid),
     );
+  }
+  if (name === PEOPLE) {
+    need(actor, 'reviewer');
+    const { uid, max } = PeopleInput.parse(input);
+    return peopleForAgent(db.query, actor, project, taskOf(project, uid), max);
   }
   if (Object.hasOwn(reads, name)) {
     const r = reads[name as keyof typeof reads] as unknown as Read;

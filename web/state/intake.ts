@@ -239,7 +239,7 @@ export const withdrawGrant = (value: string | undefined, demo: boolean): void =>
     confirmFirst(
       '确认撤销授权',
       id +
-        ' 将在所有引用它的任务和版本中失效，关联核验记录会被移除。此操作不能撤销，已下载文件须另行处理。',
+        ' 将在所有引用它的任务和版本中失效，关联核验记录和达人库里的人会被移除。此操作不能撤销，已下载文件须另行处理。',
       '撤销授权',
       () =>
         change('withdraw', { grant: id, demo }, () => {

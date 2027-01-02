@@ -16,7 +16,10 @@ import { slugs } from './address.ts';
 const groups: [string, Page[]][] = [
   ['今天', ['hub']],
   ['这个项目', ['brief', 'hunt', 'film', 'match', 'roster', 'crm', 'after']],
-  ['资料', ['library', 'ideas', 'memory', 'tags', 'connect', 'ledger']],
+  [
+    '资料',
+    ['people', 'library', 'ideas', 'memory', 'tags', 'connect', 'ledger'],
+  ],
 ];
 function NavLink({ p, page, id }: { p: Project; page: Page; id: Page }) {
   const count =

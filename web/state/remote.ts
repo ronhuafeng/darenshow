@@ -2,9 +2,11 @@ import { nameOf } from '../../src/domain/creators.ts';
 import { cutsOf } from '../../src/domain/film.ts';
 import { createGrants } from '../../src/domain/grants.ts';
 import type { IntakeRow } from '../../src/domain/intake.ts';
+import type { Person } from '../../src/domain/people.ts';
 import type { Project } from '../../src/domain/project.ts';
 import {
   type Backend,
+  type PeopleChanged,
   connect,
   explain,
   getState,
@@ -131,6 +133,21 @@ async function loadIntake(id: number): Promise<boolean> {
   return true;
 }
 
+let peopleTurn = 0;
+/** 先发的请求可能后到，只用最后一次的。 */
+async function loadPeople(): Promise<void> {
+  const turn = ++peopleTurn;
+  const mine = getState().remote?.organization.id;
+  try {
+    const d = await call<{ people: Person[] }>('GET', '/people');
+    if (turn === peopleTurn && getState().remote?.organization.id === mine)
+      update({ people: d.people, peopleFailed: false });
+  } catch (e) {
+    if (turn === peopleTurn) update({ people: null, peopleFailed: true });
+    throw e;
+  }
+}
+
 /** 助手边说边更新。上一次还没取完时只记一笔，取完再取一次。 */
 let agentBusy = false;
 let agentAgain = false;
@@ -162,7 +179,10 @@ function listen(id: number): void {
   const source = new EventSource(`/v1/projects/${id}/events`);
   events = source;
   source.onopen = () => {
-    if (getState().remote?.offline) loadIntake(id).catch(() => undefined);
+    if (getState().remote?.offline) {
+      loadIntake(id).catch(() => undefined);
+      if (getState().people) loadPeople().catch(() => undefined);
+    }
     patch({ offline: false });
   };
   source.onerror = () => {
@@ -180,7 +200,12 @@ function listen(id: number): void {
       );
   };
   source.onmessage = (e: MessageEvent<string>) => {
-    const d = JSON.parse(e.data) as { version?: number; agent?: true };
+    const d = JSON.parse(e.data) as {
+      version?: number;
+      people?: number;
+      agent?: true;
+    };
+    if (d.people && getState().people) loadPeople().catch(() => undefined);
     if (d.agent) void loadAgent();
     if (d.version && d.version > versionNow(id)) {
       refresh(id).catch(() => undefined);
@@ -215,6 +240,8 @@ async function load(account: Account): Promise<void> {
       agent: noAgent,
     },
     gate: list.length ? null : 'empty',
+    people: null,
+    peopleFailed: false,
   });
   if (list.length) openProject(openId());
 }
@@ -228,6 +255,8 @@ function leave(): void {
     projects: [],
     focus: 0,
     intake: {},
+    people: null,
+    peopleFailed: false,
     chat: [],
     pending: null,
     sheet: null,
@@ -312,6 +341,13 @@ const backend: Backend = {
       );
       await loadIntake(id);
       return message;
+    }),
+  loadPeople,
+  people: (action, body) =>
+    single('people', async () => {
+      const done = await call<PeopleChanged>('POST', '/people/' + action, body);
+      await loadPeople();
+      return done;
     }),
   recheck: async () => {
     if (!(await loadIntake(openId()))) throw new Error('名单正在更新');
